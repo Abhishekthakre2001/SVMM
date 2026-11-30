@@ -1,5 +1,14 @@
+
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, MapPin, Phone } from "lucide-react";
+import {
+  ArrowUpRight,
+  HeartPulse,
+  MapPin,
+  Phone,
+  type LucideIcon,
+} from "lucide-react";
+
 import { siteConfig } from "@/config/site";
 import { DEFAULT_WEBSITE_MENU } from "@/constants/site-menu";
 import { OrganizationLogo } from "@/components/website/layout/organization-logo";
@@ -8,77 +17,209 @@ const footerLinks = DEFAULT_WEBSITE_MENU.filter(
   (item) => item.isVisible && item.id !== "home",
 ).slice(0, 6);
 
-export function SiteFooter() {
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F57C1F]";
+
+function PulseDivider() {
   return (
-    <footer className="bg-secondary-dark text-white">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_1fr] lg:px-8 lg:py-16">
-        <div>
-          <OrganizationLogo inverse />
-          <p className="mt-4 max-w-sm text-sm leading-6 text-white/70">
-            Patient information, services, and institutional updates from{" "}
-            {siteConfig.name}.
-          </p>
+    <div className="flex items-center gap-3" aria-hidden="true">
+      <svg
+        viewBox="0 0 1200 48"
+        preserveAspectRatio="none"
+        className="h-8 w-full text-[#F57C1F]/60"
+      >
+        <path
+          d="M0 24H430l20-14 24 28 20-34 26 40 20-20H1200"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <span className="h-2 w-2 shrink-0 rounded-full bg-[#F57C1F] motion-safe:animate-pulse" />
+    </div>
+  );
+}
+
+function InfoCard({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-[#F57C1F]/15 bg-white p-4 shadow-sm shadow-[#F57C1F]/5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFEEDD] text-[#F57C1F]">
+        <Icon size={17} />
+      </span>
+
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#101D5C]/55">
+          {label}
+        </p>
+        <div className="mt-1 text-sm leading-6 text-[#4A5275]">
+          {children}
         </div>
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-white/90">
-            Explore
-          </h2>
-          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
-            {footerLinks.map((item) => (
-              <li key={item.id}>
-                <Link
-                  href={item.url}
-                  className="inline-flex items-center gap-1 text-sm text-white/70 transition-colors hover:text-white"
-                >
-                  {item.title}
-                  <ArrowUpRight size={12} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-white/90">
-            Contact
-          </h2>
-          <div className="mt-4 space-y-3 text-sm text-white/70">
-            {siteConfig.address && (
-              <p className="flex items-start gap-2.5">
-                <MapPin
-                  size={16}
-                  className="mt-0.5 shrink-0 text-primary-light"
-                />
-                {siteConfig.address}
+      </div>
+    </div>
+  );
+}
+
+export function SiteFooter() {
+  const hasContact = Boolean(siteConfig.address || siteConfig.phone);
+
+  return (
+    <footer className="relative overflow-hidden border-t border-[#F57C1F]/15 bg-[#FFFCF8] text-[#101D5C]">
+      {/* Decorative background */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#F57C1F]/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -left-24 h-72 w-72 rounded-full bg-[#FFEEDD]/70 blur-3xl"
+      />
+
+      <div className="relative mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8 lg:pt-16">
+
+        {/* Help strip */}
+        <div className="flex flex-col gap-6 rounded-3xl border border-[#F57C1F]/20 bg-white p-6 shadow-lg shadow-[#F57C1F]/5 sm:p-8 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-start gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FFEEDD] text-[#F57C1F]">
+              <HeartPulse size={24} />
+            </span>
+
+            <div>
+              <h2 className="font-[Fraunces] text-xl font-bold text-[#101D5C] sm:text-2xl">
+                Need help finding the right service?
+              </h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-[#4A5275]">
+                Reach out for patient information, hospital services, and directions.
+                We are here to help you.
               </p>
-            )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/contact"
+              className={`inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#F57C1F] to-[#E2610B] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#F57C1F]/20 transition-all hover:-translate-y-0.5 hover:shadow-lg ${focusRing}`}
+            >
+              Contact us <ArrowUpRight size={16} />
+            </Link>
+
             {siteConfig.phone && (
-              <p className="flex items-center gap-2.5">
-                <Phone size={15} className="shrink-0 text-primary-light" />
-                <a
-                  className="hover:text-white"
-                  href={`tel:${siteConfig.phone}`}
-                >
-                  {siteConfig.phone}
-                </a>
-              </p>
-            )}
-            {!siteConfig.address && !siteConfig.phone && (
-              <Link
-                href="/contact"
-                className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
+              <a
+                href={`tel:${siteConfig.phone}`}
+                className={`inline-flex items-center gap-2 rounded-full border border-[#F57C1F]/30 bg-white px-5 py-3 text-sm font-semibold text-[#101D5C] transition-colors hover:bg-[#FFEEDD] ${focusRing}`}
               >
-                Contact details and directions <ArrowUpRight size={14} />
-              </Link>
+                <Phone size={16} className="text-[#F57C1F]" />
+                Call now
+              </a>
             )}
           </div>
         </div>
-      </div>
-      <div className="border-t border-white/15">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 text-xs text-white/60 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+
+        {/* Main columns */}
+        <div className="grid gap-10 py-12 md:grid-cols-2 lg:grid-cols-[1.3fr_0.7fr_1fr] lg:py-14">
+
+          {/* Organization */}
+          <div>
+            <div className="inline-flex rounded-full border border-[#F57C1F]/15 bg-white p-3 shadow-sm shadow-[#F57C1F]/5">
+              <OrganizationLogo />
+            </div>
+
+            <p className="mt-5 max-w-sm text-sm leading-7 text-[#4A5275]">
+              Providing compassionate healthcare and quality medical services
+              through {siteConfig.name}.
+            </p>
+
+            <div className="mt-5 flex items-center gap-2">
+              <span className="h-1.5 w-8 rounded-full bg-[#F57C1F]" />
+              <span className="h-1.5 w-3 rounded-full bg-[#101D5C]/20" />
+              <span className="h-1.5 w-2 rounded-full bg-[#101D5C]/10" />
+            </div>
+          </div>
+
+          {/* Navigation */}
+          <nav aria-label="Footer">
+            <h2 className="font-[Fraunces] text-lg font-bold text-[#101D5C]">
+              Explore
+            </h2>
+
+            <div className="mt-2 h-1 w-10 rounded-full bg-[#F57C1F]" />
+
+            <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4">
+              {footerLinks.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={item.url}
+                    className={`group inline-flex items-center gap-2 rounded text-sm text-[#4A5275] transition-colors hover:text-[#F57C1F] ${focusRing}`}
+                  >
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F57C1F]/60 transition-all group-hover:scale-125 group-hover:bg-[#F57C1F]" />
+                    {item.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* Contact */}
+          <div>
+            <h2 className="font-[Fraunces] text-lg font-bold text-[#101D5C]">
+              Visit &amp; Contact
+            </h2>
+
+            <div className="mt-2 h-1 w-10 rounded-full bg-[#F57C1F]" />
+
+            <div className="mt-5 space-y-3">
+              {siteConfig.address && (
+                <InfoCard icon={MapPin} label="Address">
+                  {siteConfig.address}
+                </InfoCard>
+              )}
+
+              {siteConfig.phone && (
+                <InfoCard icon={Phone} label="Phone">
+                  <a
+                    href={`tel:${siteConfig.phone}`}
+                    className={`rounded font-medium transition-colors hover:text-[#F57C1F] ${focusRing}`}
+                  >
+                    {siteConfig.phone}
+                  </a>
+                </InfoCard>
+              )}
+
+              {!hasContact && (
+                <Link
+                  href="/contact"
+                  className={`inline-flex items-center gap-2 text-sm font-semibold text-[#F57C1F] transition-colors hover:text-[#D9580A] ${focusRing}`}
+                >
+                  Contact details and directions
+                  <ArrowUpRight size={15} />
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* ECG divider */}
+        <PulseDivider />
+
+        {/* Bottom bar */}
+        <div className="flex flex-col gap-3 py-6 text-xs leading-6 text-[#4A5275]/80 md:flex-row md:items-center md:justify-between">
           <p>
             © {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
           </p>
-          <p>For general information, contact the institution directly.</p>
+
+          <p className="max-w-2xl md:text-right">
+            For general information, contact the institution directly.
+            In an emergency, call your local emergency services.
+          </p>
         </div>
       </div>
     </footer>
