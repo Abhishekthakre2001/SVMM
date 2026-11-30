@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --brand-primary: #f47b20;
+  --brand-primary-dark: #d95b12;
+  --brand-primary-light: #fff0e3;
+  --brand-secondary: #1749b5;
+  --brand-secondary-dark: #102f78;
+  --surface-background: #fffcf9;
+  --surface-card: #ffffff;
+  --content-primary: #292929;
+  --content-muted: #6b7280;
+  --ui-border: #eae3dd;
+  --status-success: #16a34a;
+  --status-warning: #eab308;
+  --status-danger: #dc2626;
+}
+
+@theme inline {
+  --color-primary: var(--brand-primary);
+  --color-primary-dark: var(--brand-primary-dark);
+  --color-primary-light: var(--brand-primary-light);
+  --color-secondary: var(--brand-secondary);
+  --color-secondary-dark: var(--brand-secondary-dark);
+  --color-background: var(--surface-background);
+  --color-surface: var(--surface-card);
+  --color-foreground: var(--content-primary);
+  --color-muted: var(--content-muted);
+  --color-border: var(--ui-border);
+  --color-success: var(--status-success);
+  --color-warning: var(--status-warning);
+  --color-danger: var(--status-danger);
+  --font-sans: "Aptos", "Segoe UI", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-mono: "SFMono-Regular", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--surface-background);
+  color: var(--content-primary);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.website-theme {
+  --brand-primary: #1d746c;
+  --brand-primary-dark: #15574f;
+  --brand-primary-light: #e8f3ef;
+  --brand-secondary: #173b4b;
+  --brand-secondary-dark: #102d39;
+  --surface-background: #f8f8f4;
+  --surface-card: #ffffff;
+  --content-primary: #172f39;
+  --content-muted: #64757a;
+  --ui-border: #e1e8e4;
+  font-family: var(--font-sans);
+}
+
+.website-theme h1,
+.website-theme h2,
+.website-theme h3 {
+  font-family: var(--font-serif);
+}
+
+::selection {
+  background: var(--brand-primary-light);
+  color: var(--brand-primary-dark);
+}
+
+.website-theme ::selection {
+  background: var(--brand-primary);
+  color: #ffffff;
+}
+
+.website-theme a:focus-visible,
+.website-theme button:focus-visible,
+.website-theme input:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 3px;
+}
+
+.menu-enter {
+  animation: menu-enter 160ms ease-out both;
+}
+
+@keyframes menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-enter {
+    animation: none;
+  }
+}
