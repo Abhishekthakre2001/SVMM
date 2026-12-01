@@ -4,7 +4,6 @@ import { Fraunces, Noto_Serif_Devanagari } from "next/font/google";
 import { ArrowUpRight, Phone, Siren } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { SiteNavigation } from "@/components/website/navigation/site-navigation";
-import svmmLogo from "../../../app/assets/SVMMlogo.jpg";
 /*
   Palette (from the Swami Vivekanand Medical Mission logo)
   saffron #F57C1F   deep saffron #D9580A   petal tint #FFEEDD
@@ -84,7 +83,7 @@ MULTISPECIALITY, SURGICAL, CRITICAL CARE.
             <span className="relative grid size-[60px] shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FFA24D] via-[#F57C1F] to-[#D9580A] p-[3px] shadow-[0_8px_20px_rgba(245,124,31,0.35)] transition-transform duration-300 group-hover:scale-105">
               <span className="relative block size-full overflow-hidden rounded-full bg-white ring-2 ring-white">
                 <Image
-                  src={svmmLogo}
+                  src="/SVMMlogo.jpg"
                   alt=""
                   fill
                   priority

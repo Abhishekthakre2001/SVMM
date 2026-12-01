@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Fraunces, Noto_Serif_Devanagari } from "next/font/google";
-import svmmLogo from "../assets/SVMMlogo.jpg";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -157,7 +156,7 @@ export default function HomePage() {
               </div>
               <div className="absolute inset-[17%] rounded-full bg-[#1F3FA3] p-[2.2%] shadow-[0_30px_70px_rgba(16,29,92,0.35)]">
                 <div className="relative size-full overflow-hidden rounded-full bg-white">
-                  <Image src={svmmLogo} alt="Swami Vivekanand Medical Mission, Nagpur logo" fill priority sizes="(min-width:1024px) 360px, 70vw" className="scale-[1.02] object-cover" />
+                  <Image src="/SVMMlogo.jpg" alt="Swami Vivekanand Medical Mission, Nagpur logo" fill priority sizes="(min-width:1024px) 360px, 70vw" className="scale-[1.02] object-cover" />
                 </div>
               </div>
             </div>
