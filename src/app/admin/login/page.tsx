@@ -72,8 +72,8 @@ export default function AdminLoginPage() {
             <LoginForm />
           </div>
           <p className="mt-6 text-center text-[11px] leading-5 text-muted">
-            Demo screen only. Authentication and route protection are not
-            configured.
+            Your session is protected with a short-lived access token and a
+            secure refresh cookie.
           </p>
         </div>
       </section>

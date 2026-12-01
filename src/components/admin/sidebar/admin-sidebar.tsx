@@ -22,6 +22,7 @@ import {
   UsersRound,
   Video,
 } from "lucide-react";
+import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
 import { ADMIN_NAVIGATION_GROUPS } from "@/constants/navigation";
 import { siteConfig } from "@/config/site";
 import type { AdminNavigationIcon, AdminNavigationItem } from "@/types/navigation";
@@ -56,6 +57,7 @@ export function AdminSidebar({
   onNavigate: () => void;
 }) {
   const pathname = usePathname();
+  const { user } = useAdminAuth();
 
   return (
     <aside
@@ -128,10 +130,10 @@ export function AdminSidebar({
           </span>
           <span className="min-w-0">
             <span className="block truncate text-xs font-medium">
-              Admin account
+              {user?.name ?? "Admin account"}
             </span>
             <span className="mt-0.5 block text-[10px] text-white/55">
-              Access not configured
+              {user?.email ?? "Admin workspace"}
             </span>
           </span>
         </div>

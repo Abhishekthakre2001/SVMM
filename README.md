@@ -9,7 +9,10 @@ npm install
 npm run dev
 ```
 
-Set `NEXT_PUBLIC_ORGANIZATION_NAME` and `NEXT_PUBLIC_SITE_URL` in `.env.local` as needed. The current brand name is a placeholder until the organization identity and logo are supplied.
+Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_API_BASE_URL`,
+`NEXT_PUBLIC_ORGANIZATION_NAME`, and `NEXT_PUBLIC_SITE_URL` as needed. The
+current brand name is a placeholder until the organization identity and logo
+are supplied.
 
 ## Architecture
 
@@ -46,4 +49,16 @@ The public menu is modeled as recursive data so its renderer and admin editor ca
 
 ## Production integration
 
-Content and user records are not yet connected to a database. Admin authentication, authorization, file uploads, and persistent CRUD must be implemented before using the dashboard with private or real patient information. Do not enter patient health information into this starter.
+The admin sign-in uses the Express API at `NEXT_PUBLIC_API_BASE_URL`. Set the
+backend `CORS_ORIGINS` value to the exact frontend origin (for local
+development, `http://localhost:3000`). After login, the access token is kept
+in application memory; the rotating refresh token is held by the backend's
+HttpOnly cookie and is never exposed to JavaScript or browser storage. A page
+reload restores the session through `/auth/refresh-token`. Sign out revokes the
+refresh token through `/auth/logout` before clearing the in-memory access
+token. Only accounts with the `admin` role can access the admin workspace.
+
+The backend must be running and its MySQL migrations applied for sign-in,
+session restoration, and logout to work. Content records, file uploads, and
+persistent CRUD are not yet connected; do not enter patient health information
+into this starter.
