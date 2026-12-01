@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 
 const informationLinks = [
   { icon: Stethoscope, title: "Departments", description: "Explore department information and specialty directories published by the institution.", href: "/departments" },
-  // { icon: HeartPulse, title: "Treatments & services", description: "Browse verified information about available services and care resources.", href: "/treatments" },
+  { icon: HeartPulse, title: "Features", description: "Explore verified information about available services, healthcare features, and care resources.", href: "/about/key-features", },
   { icon: UsersRound, title: "Find a doctor", description: "View clinician profiles and their associated departments.", href: "/departments" },
   { icon: CalendarDays, title: "Plan your visit", description: "Find appointment, patient, and visitor information in one place.", href: "/patient-care/plan-your-visit" },
 ];
