@@ -1,0 +1,1878 @@
+openapi: 3.0.3
+info:
+  title: SVMM API
+  version: 1.0.0
+  description: Versioned authentication, contact inquiry, user administration, galleries, magazines, news, events, bulletins, and financial reports API.
+servers:
+  - url: /api/v1
+    description: Current API version
+tags:
+  - name: Authentication
+  - name: Users
+  - name: Contacts
+  - name: Gallery
+  - name: Magazines
+  - name: News
+  - name: Events
+  - name: Bulletins
+  - name: Financial reports
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              name: Alex Morgan
+              email: alex@example.com
+              password: Strong!Password123
+              phone: '+14155552671'
+      responses:
+        '201':
+          description: Account created; user and access token returned.
+          headers:
+            Set-Cookie:
+              description: HttpOnly refresh-token cookie; never returned in JSON.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccess'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Authenticate with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated user and access token.
+          headers:
+            Set-Cookie:
+              description: HttpOnly refresh-token cookie; never returned in JSON.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccess'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/refresh-token:
+    post:
+      tags: [Authentication]
+      summary: Rotate the HttpOnly refresh-token cookie
+      description: Requires a refresh cookie and a trusted Origin. Returns a new access token and rotates the cookie.
+      parameters:
+        - in: header
+          name: Origin
+          required: true
+          schema:
+            type: string
+      security:
+        - refreshCookieAuth: []
+      responses:
+        '200':
+          description: A new access token; the rotated refresh token is set as an HttpOnly cookie.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccess'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Revoke the current refresh session
+      parameters:
+        - in: header
+          name: Origin
+          required: true
+          schema:
+            type: string
+      security:
+        - refreshCookieAuth: []
+      responses:
+        '200':
+          description: Refresh session revoked and cookie cleared.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /auth/profile:
+    get:
+      tags: [Authentication]
+      summary: Get the authenticated user's profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/change-password:
+    patch:
+      tags: [Authentication]
+      summary: Change the authenticated user's password
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, password]
+              properties:
+                currentPassword:
+                  type: string
+                password:
+                  $ref: '#/components/schemas/Password'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '400':
+          description: Current password is incorrect.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /health:
+    get:
+      servers:
+        - url: /
+      summary: Check service liveness
+      description: Confirms that the HTTP process is running; database readiness is verified during startup.
+      responses:
+        '200':
+          description: Service is responding.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+  /users:
+    get:
+      tags: [Users]
+      summary: List users with pagination and filters
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - in: query
+          name: search
+          schema:
+            type: string
+            maxLength: 100
+        - in: query
+          name: sortBy
+          schema:
+            type: string
+            enum: [name, email, role, status, created_at]
+        - in: query
+          name: sortOrder
+          schema:
+            type: string
+            enum: [asc, desc]
+        - in: query
+          name: role
+          schema:
+            type: string
+            enum: [user, admin]
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [active, inactive]
+      responses:
+        '200':
+          description: Paginated users.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      meta:
+                        $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /users/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+    get:
+      tags: [Users]
+      summary: Get a user by ID
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    patch:
+      tags: [Users]
+      summary: Update user details, role, or status
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Users]
+      summary: Deactivate a user account
+      description: Performs a soft deactivation; user records are not deleted.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /contacts:
+    post:
+      tags: [Contacts]
+      summary: Submit a contact inquiry from the website
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactSubmission'
+      responses:
+        '201':
+          description: Contact inquiry received.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    get:
+      tags: [Contacts]
+      summary: List contact inquiries for administrators
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - in: query
+          name: search
+          description: Searches name, email, mobile number, and message on the server.
+          schema:
+            type: string
+            maxLength: 100
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [open, resolved]
+      responses:
+        '200':
+          description: Paginated contact inquiries.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      meta:
+                        $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /contacts/{id}:
+    patch:
+      tags: [Contacts]
+      summary: Update inquiry status and admin remark
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,19}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateContactRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /gallery-categories:
+    get:
+      tags: [Gallery]
+      summary: List public gallery categories with search and pagination
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - in: query
+          name: search
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Category array.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/GalleryCategory'
+                      meta:
+                        $ref: '#/components/schemas/Pagination'
+    post:
+      tags: [Gallery]
+      summary: Create a gallery category
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /gallery-categories/{id}:
+    get:
+      tags: [Gallery]
+      summary: Get a gallery category
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          description: A gallery category.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/GalleryCategory'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Gallery]
+      summary: Rename a gallery category
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags: [Gallery]
+      summary: Delete an empty gallery category
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /gallery:
+    get:
+      tags: [Gallery]
+      summary: List gallery images with server-side filters
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - in: query
+          name: search
+          schema:
+            type: string
+            maxLength: 100
+        - in: query
+          name: category_id
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Image list with joined category names and pagination metadata.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      meta:
+                        $ref: '#/components/schemas/Pagination'
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/GalleryImage'
+    post:
+      tags: [Gallery]
+      summary: Upload a gallery image
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [category_id, ititle, image]
+              properties:
+                category_id:
+                  type: integer
+                ititle:
+                  type: string
+                  maxLength: 255
+                image:
+                  type: string
+                  maxLength: 500
+                  format: binary
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: Image exceeds the 5 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /gallery/{id}:
+    get:
+      tags: [Gallery]
+      summary: Get a gallery image
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          description: Gallery image, including its joined category name.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/GalleryImage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Gallery]
+      summary: Update an image or replace its file
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                category_id:
+                  type: integer
+                ititle:
+                  type: string
+                  maxLength: 255
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: Image exceeds the 5 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Gallery]
+      summary: Delete a gallery image and its file
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /magazines:
+    get:
+      tags: [Magazines]
+      summary: List published magazines with search and pagination
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - in: query
+          name: search
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        '200':
+          description: Magazine list with pagination metadata.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      meta:
+                        $ref: '#/components/schemas/Pagination'
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Magazine'
+    post:
+      tags: [Magazines]
+      summary: Upload a magazine PDF (admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [magazine_name, pdf_file]
+              properties:
+                magazine_name:
+                  type: string
+                  maxLength: 255
+                pdf_file:
+                  type: string
+                  format: binary
+                  description: PDF document, maximum 20 MB.
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /magazines/{id}:
+    get:
+      tags: [Magazines]
+      summary: Get a magazine
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          description: Magazine metadata and public PDF path.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Magazine'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Magazines]
+      summary: Update magazine metadata or replace its PDF (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                magazine_name:
+                  type: string
+                  maxLength: 255
+                pdf_file:
+                  type: string
+                  format: binary
+                  description: Optional replacement PDF, maximum 20 MB.
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Magazines]
+      summary: Delete a magazine and its PDF (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /gallery-videos:
+    get:
+      tags: [Gallery]
+      summary: List public gallery videos with server-side filters
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - in: query
+          name: search
+          schema:
+            type: string
+            maxLength: 100
+        - in: query
+          name: category_id
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Video list with joined category names and pagination metadata.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      meta:
+                        $ref: '#/components/schemas/Pagination'
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/GalleryVideo'
+    post:
+      tags: [Gallery]
+      summary: Add a YouTube video to the gallery
+      description: Accepts a YouTube embed URL or iframe markup. The API validates the source and stores only a normalized YouTube embed URL.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category_id, title, embed_code]
+              properties:
+                category_id:
+                  type: integer
+                title:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                  maxLength: 2000
+                embed_code:
+                  type: string
+                  maxLength: 2000
+                  description: YouTube /embed/ URL or YouTube iframe embed markup.
+                  example: '<iframe src="https://www.youtube.com/embed/abcdefghijk"></iframe>'
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /gallery-videos/{id}:
+    get:
+      tags: [Gallery]
+      summary: Get a gallery video
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          description: Gallery video, including its joined category name.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/GalleryVideo'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Gallery]
+      summary: Update a gallery video
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                category_id:
+                  type: integer
+                title:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                  nullable: true
+                  maxLength: 2000
+                embed_code:
+                  type: string
+                  maxLength: 2000
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Gallery]
+      summary: Delete a gallery video
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /news:
+    get:
+      tags: [News]
+      summary: List public news with server-side search and pagination
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+      responses:
+        '200':
+          description: News records and pagination metadata.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/NewsEvent'
+                      meta:
+                        $ref: '#/components/schemas/Pagination'
+    post:
+      tags: [News]
+      summary: Create a news item with multiple images
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NewsEventUpload'
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: An image exceeds the 5 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /news/{id}:
+    get:
+      tags: [News]
+      summary: Get a news item
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [News]
+      summary: Update news details or replace all its images
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                  maxLength: 10000
+                date:
+                  type: string
+                  format: date
+                images:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: An image exceeds the 5 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [News]
+      summary: Delete a news item and its uploaded images
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events:
+    get:
+      tags: [Events]
+      summary: List public events with server-side search and pagination
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+      responses:
+        '200':
+          description: Events and pagination metadata.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/NewsEvent'
+                      meta:
+                        $ref: '#/components/schemas/Pagination'
+    post:
+      tags: [Events]
+      summary: Create an event with multiple images
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NewsEventUpload'
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: An image exceeds the 5 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /events/{id}:
+    get:
+      tags: [Events]
+      summary: Get an event
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Events]
+      summary: Update event details or replace all its images
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                  maxLength: 10000
+                date:
+                  type: string
+                  format: date
+                images:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: An image exceeds the 5 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Events]
+      summary: Delete an event and its uploaded images
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /bulletins:
+    get:
+      tags: [Bulletins]
+      summary: List public bulletins with server-side search and pagination
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+      responses:
+        '200':
+          description: Bulletins and pagination metadata.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Bulletin'
+                      meta:
+                        $ref: '#/components/schemas/Pagination'
+    post:
+      tags: [Bulletins]
+      summary: Create a bulletin PDF
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BulletinUpload'
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: PDF exceeds the 20 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /bulletins/{id}:
+    get:
+      tags: [Bulletins]
+      summary: Get a bulletin
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Bulletins]
+      summary: Update bulletin details or replace its PDF
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                description:
+                  type: string
+                  maxLength: 10000
+                pdf_file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: PDF exceeds the 20 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Bulletins]
+      summary: Delete a bulletin and its PDF
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /financial-reports:
+    get:
+      tags: [Financial reports]
+      summary: List public audit and annual reports
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+        - in: query
+          name: report_type
+          schema:
+            type: string
+            enum: [audit, annual]
+      responses:
+        '200':
+          description: Financial reports with pagination metadata.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FinancialReport'
+                      meta:
+                        $ref: '#/components/schemas/Pagination'
+    post:
+      tags: [Financial reports]
+      summary: Create an audit or annual report
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FinancialReportUpload'
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: PDF exceeds the 20 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /financial-reports/{id}:
+    get:
+      tags: [Financial reports]
+      summary: Get a financial report
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Financial reports]
+      summary: Update a report title or replace its PDF
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                title:
+                  type: string
+                  maxLength: 255
+                pdf_file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: PDF exceeds the 20 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Financial reports]
+      summary: Delete a report and its PDF
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  parameters:
+    Page:
+      in: query
+      name: page
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+    Search:
+      in: query
+      name: search
+      schema:
+        type: string
+        maxLength: 100
+    RecordId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        pattern: '^[1-9][0-9]{0,19}$'
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookieAuth:
+      type: apiKey
+      in: cookie
+      name: svmm_refresh
+  schemas:
+    FinancialReport:
+      type: object
+      required: [id, report_type, title, file_url, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        report_type:
+          type: string
+          enum: [audit, annual]
+        title:
+          type: string
+          maxLength: 255
+        file_url:
+          type: string
+          example: /uploads/financial-reports/123e4567-e89b-42d3-a456-426614174000.pdf
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    FinancialReportUpload:
+      type: object
+      required: [report_type, title, pdf_file]
+      properties:
+        report_type:
+          type: string
+          enum: [audit, annual]
+        title:
+          type: string
+          maxLength: 255
+        pdf_file:
+          type: string
+          format: binary
+          description: PDF up to 20 MB.
+    NewsEvent:
+      type: object
+      required: [id, title, description, date, images, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 10000
+        date:
+          type: string
+          format: date
+        images:
+          type: array
+          items:
+            type: string
+            example: /uploads/news/123e4567-e89b-42d3-a456-426614174000.jpg
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    NewsEventUpload:
+      type: object
+      required: [title, description, date, images]
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 10000
+        date:
+          type: string
+          format: date
+        images:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            format: binary
+          description: JPG, JPEG, PNG, or WEBP; each file is limited to 5 MB.
+    Bulletin:
+      type: object
+      required: [id, title, description, pdf_file_url, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 10000
+        pdf_file_url:
+          type: string
+          example: /uploads/bulletins/123e4567-e89b-42d3-a456-426614174000.pdf
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    BulletinUpload:
+      type: object
+      required: [title, description, pdf_file]
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 10000
+        pdf_file:
+          type: string
+          format: binary
+          description: PDF up to 20 MB.
+    Password:
+      type: string
+      format: password
+      minLength: 12
+      maxLength: 72
+      description: Must include uppercase, lowercase, numeric, and special characters.
+      example: Strong!Password123
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        password:
+          $ref: '#/components/schemas/Password'
+        phone:
+          type: string
+          nullable: true
+          example: '+14155552671'
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    UpdateUserRequest:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum: [user, admin]
+        status:
+          type: string
+          enum: [active, inactive]
+    ContactSubmission:
+      type: object
+      required: [name, email, phone, message]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          description: Valid international phone number, including optional country code.
+        message:
+          type: string
+          minLength: 10
+          maxLength: 5000
+    UpdateContactRequest:
+      type: object
+      minProperties: 1
+      properties:
+        status:
+          type: string
+          enum: [open, resolved]
+        remark:
+          type: string
+          nullable: true
+          maxLength: 2000
+    GalleryCategory:
+      type: object
+      required: [id, name, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          maxLength: 100
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    GalleryImage:
+      type: object
+      required: [id, category_id, category_name, ititle, image, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        category_id:
+          type: integer
+        category_name:
+          type: string
+        ititle:
+          type: string
+        image:
+          type: string
+          maxLength: 500
+          example: /uploads/gallery/123e4567-e89b-42d3-a456-426614174000.jpg
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    GalleryVideo:
+      type: object
+      required: [id, category_id, category_name, title, embed_url, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        category_id:
+          type: integer
+        category_name:
+          type: string
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+          maxLength: 2000
+        embed_url:
+          type: string
+          format: uri
+          example: https://www.youtube-nocookie.com/embed/abcdefghijk
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Magazine:
+      type: object
+      required: [id, magazine_name, pdf_file_url, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+        magazine_name:
+          type: string
+          maxLength: 255
+        pdf_file_url:
+          type: string
+          example: /uploads/magazines/123e4567-e89b-42d3-a456-426614174000.pdf
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum: [user, admin]
+        status:
+          type: string
+          enum: [active, inactive]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AuthData:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        accessToken:
+          type: string
+      description: Refresh tokens are only sent through an HttpOnly Set-Cookie header.
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        totalRecords:
+          type: integer
+        totalPages:
+          type: integer
+    SuccessResponse:
+      type: object
+      required: [success, message, data, meta]
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data: {}
+        meta:
+          nullable: true
+    AuthSuccess:
+      allOf:
+        - $ref: '#/components/schemas/SuccessResponse'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/AuthData'
+    ErrorResponse:
+      type: object
+      required: [success, message, errors]
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+  responses:
+    Success:
+      description: Standard success response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuccessResponse'
+    Unauthorized:
+      description: Authentication is required or credentials are invalid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Authenticated user does not have permission.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Requested route or resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Request conflicts with existing data or account constraints.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: Request validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RateLimited:
+      description: Request limit exceeded.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'

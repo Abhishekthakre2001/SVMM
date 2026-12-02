@@ -1,0 +1,15 @@
+export const messages = Object.freeze({
+  registered: 'User registered successfully',
+  loggedIn: 'Login successful',
+  loggedOut: 'Logout successful',
+  tokenRefreshed: 'Token refreshed successfully',
+  profileLoaded: 'Profile retrieved successfully',
+  passwordChanged: 'Password changed successfully',
+  usersLoaded: 'Users retrieved successfully',
+  userLoaded: 'User retrieved successfully',
+  userUpdated: 'User updated successfully',
+  userDeactivated: 'User deactivated successfully',
+  contactSubmitted: 'Your message has been submitted successfully',
+  contactsLoaded: 'Contact inquiries retrieved successfully',
+  contactUpdated: 'Contact inquiry updated successfully',
+});

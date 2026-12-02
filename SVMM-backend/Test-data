@@ -1,0 +1,5 @@
+Username : admin@svmm.org
+Password : Admin@Svmm123
+
+Migration Command
+ npm run migrate
