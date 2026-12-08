@@ -43,6 +43,17 @@ import {
   cleanupUploadedFinancialReportFile,
   financialReportUploadDirectory,
 } from './utils/financialReportFiles.js';
+import { jivBhaveJeevanSevaService } from './services/jivBhaveJeevanSeva.service.js';
+import { createJivBhaveJeevanSevaController } from './controllers/jivBhaveJeevanSeva.controller.js';
+import { departmentService } from './services/department.service.js';
+import { doctorService } from './services/doctor.service.js';
+import { createDepartmentController } from './controllers/department.controller.js';
+import { createDoctorController } from './controllers/doctor.controller.js';
+import { homeHighlightService } from './services/homeHighlight.service.js';
+import { createHomeHighlightController } from './controllers/homeHighlight.controller.js';
+import { uploadHomeHighlightImage } from './middlewares/contentUpload.middleware.js';
+import { dashboardService } from './services/dashboard.service.js';
+import { createDashboardController } from './controllers/dashboard.controller.js';
 
 export function createApp({
   auth = authService,
@@ -54,6 +65,11 @@ export function createApp({
   news = newsService,
   events = eventService,
   bulletins = bulletinService,
+  jivBhaveJeevanSeva = jivBhaveJeevanSevaService,
+  departments = departmentService,
+  doctors = doctorService,
+  homeHighlights = homeHighlightService,
+  dashboard = dashboardService,
   financialReports = financialReportService,
   userModel = models.users,
   databasePool = pool,
@@ -72,6 +88,13 @@ export function createApp({
     eventController: createNewsEventController(events, 'events'),
     bulletinController: createBulletinController(bulletins),
     financialReportController: createFinancialReportController(financialReports),
+    jivBhaveJeevanSevaController:
+  createJivBhaveJeevanSevaController(jivBhaveJeevanSeva),
+    departmentController: createDepartmentController(departments),
+    doctorController: createDoctorController(doctors),
+    homeHighlightController: createHomeHighlightController(homeHighlights),
+    dashboardController: createDashboardController(dashboard),
+    uploadHomeHighlightImage,
   };
   const routes = createApiRoutes(dependencies);
 
@@ -122,7 +145,7 @@ export function createApp({
       res.setHeader('Content-Disposition', 'inline');
     },
   }));
-  for (const kind of ['news', 'events', 'bulletins']) {
+  for (const kind of ['news', 'events', 'bulletins', 'doctors', 'home-highlights']) {
     app.use(`/uploads/${kind}`, express.static(contentUploadDirectories[kind], {
       dotfiles: 'deny',
       index: false,
@@ -131,6 +154,9 @@ export function createApp({
         res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
         res.setHeader('X-Content-Type-Options', 'nosniff');
         if (kind === 'bulletins') res.setHeader('Content-Disposition', 'inline');
+        if (kind === 'home-highlights') {
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+        }
       },
     }));
   }
@@ -159,7 +185,7 @@ export function createApp({
   app.use((error, req, res, next) => {
     cleanupContentUploads(req)
       .catch((cleanupError) => {
-        logger.error('Uploaded news content cleanup failed', { code: cleanupError.code });
+        logger.error('Uploaded content cleanup failed', { code: cleanupError.code });
       })
       .finally(() => next(error));
   });

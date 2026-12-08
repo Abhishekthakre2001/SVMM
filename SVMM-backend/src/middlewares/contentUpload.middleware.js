@@ -40,13 +40,21 @@ function createStorage(kind) {
 function mapUploadError(error, kind) {
   if (!(error instanceof multer.MulterError)) return error;
   if (error.code === 'LIMIT_FILE_SIZE') {
-    return new ApiError(413, kind === 'bulletins'
-      ? 'PDF size must not exceed 20 MB'
+    if (kind === 'bulletins') return new ApiError(413, 'PDF size must not exceed 20 MB');
+    if (kind === 'home-highlights') {
+      return new ApiError(413, 'Homepage highlight image must not exceed 5 MB');
+    }
+    return new ApiError(413, kind === 'doctors'
+      ? 'Profile image must not exceed 5 MB'
       : 'Each image must not exceed 5 MB');
   }
   if (error.code === 'LIMIT_FILE_COUNT' || error.code === 'LIMIT_UNEXPECTED_FILE') {
-    return new ApiError(422, kind === 'bulletins'
-      ? 'Only one PDF file is allowed'
+    if (kind === 'bulletins') return new ApiError(422, 'Only one PDF file is allowed');
+    if (kind === 'home-highlights') {
+      return new ApiError(422, 'Only one homepage highlight image is allowed');
+    }
+    return new ApiError(422, kind === 'doctors'
+      ? 'Only one profile image is allowed'
       : 'Upload no more than 10 images');
   }
   return new ApiError(422, error.message);
@@ -68,10 +76,10 @@ function validateUploads(files, kind, next) {
   })).then(() => next()).catch(next);
 }
 
-function createImageUpload(kind) {
+function createImageUpload(kind, { fieldName = 'images', maxFiles = 10 } = {}) {
   const upload = multer({
     storage: createStorage(kind),
-    limits: { fileSize: 5 * 1024 * 1024, files: 10 },
+    limits: { fileSize: 5 * 1024 * 1024, files: maxFiles },
     fileFilter(req, file, callback) {
       const extension = path.extname(file.originalname).toLowerCase();
       if (!imageMimeTypes[extension] || imageMimeTypes[extension] !== file.mimetype) {
@@ -79,11 +87,14 @@ function createImageUpload(kind) {
       }
       return callback(null, true);
     },
-  }).array('images', 10);
+  });
+  const receive = maxFiles === 1
+    ? upload.single(fieldName)
+    : upload.array(fieldName, maxFiles);
 
-  return (req, res, next) => upload(req, res, (error) => {
+  return (req, res, next) => receive(req, res, (error) => {
     if (error) return next(mapUploadError(error, kind));
-    return validateUploads(req.files ?? [], kind, next);
+    return validateUploads(req.file ? [req.file] : req.files ?? [], kind, next);
   });
 }
 
@@ -101,6 +112,14 @@ const uploadBulletin = multer({
 
 export const uploadNewsImages = createImageUpload('news');
 export const uploadEventImages = createImageUpload('events');
+export const uploadDoctorProfileImage = createImageUpload('doctors', {
+  fieldName: 'profile_image',
+  maxFiles: 1,
+});
+export const uploadHomeHighlightImage = createImageUpload('home-highlights', {
+  fieldName: 'image',
+  maxFiles: 1,
+});
 
 export function uploadBulletinPdf(req, res, next) {
   uploadBulletin(req, res, (error) => {

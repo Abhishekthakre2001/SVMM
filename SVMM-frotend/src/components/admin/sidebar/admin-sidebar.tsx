@@ -18,6 +18,7 @@ import {
   ListTree,
   Newspaper,
   PanelsTopLeft,
+  Sparkles,
   Settings2,
   Stethoscope,
   UsersRound,
@@ -32,6 +33,7 @@ import { cx } from "@/utils/cx";
 const icons = {
   dashboard: LayoutDashboard,
   pages: FileText,
+  highlights: Sparkles,
   menus: ListTree,
   departments: Building2,
   treatments: HeartPulse,
@@ -54,6 +56,7 @@ const icons = {
   careers: BriefcaseBusiness,
   users: UsersRound,
   settings: Settings2,
+  jeevanSeva: HeartPulse,
 } satisfies Record<AdminNavigationIcon, typeof LayoutDashboard>;
 
 export function AdminSidebar({
@@ -78,7 +81,19 @@ export function AdminSidebar({
         onClick={onNavigate}
         className="flex min-h-12 items-center gap-3 rounded-xl px-2"
       >
-        {siteConfig.logoPath ? (
+        <span className="relative grid size-[60px] shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FFA24D] via-[#F57C1F] to-[#D9580A] p-[3px] shadow-[0_8px_20px_rgba(245,124,31,0.35)] transition-transform duration-300 group-hover:scale-105">
+          <span className="relative block size-full overflow-hidden rounded-full bg-white ring-2 ring-white">
+            <Image
+              src="/SVMMlogo.jpg"
+              alt=""
+              fill
+              priority
+              sizes="60px"
+              className="object-cover"
+            />
+          </span>
+        </span>
+        {/* {siteConfig.logoPath ? (
           <Image
             src={siteConfig.logoPath}
             alt=""
@@ -90,7 +105,7 @@ export function AdminSidebar({
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-white">
             <HeartPulse size={21} />
           </span>
-        )}
+        )} */}
         <span className="min-w-0">
           <span className="block truncate text-[13px] font-semibold">
             {siteConfig.shortName}
@@ -103,7 +118,7 @@ export function AdminSidebar({
 
       <nav
         aria-label="Admin"
-        className="mt-6 flex-1 space-y-5 overflow-y-auto px-1 pb-4"
+        className="mt-6 flex-1 space-y-5 overflow-y-auto px-1 pb-4 thin-scrollbar"
       >
         {ADMIN_NAVIGATION_GROUPS.map((group) => (
           <section key={group.title}>
@@ -119,7 +134,7 @@ export function AdminSidebar({
                       item.href === "/admin"
                         ? pathname === item.href
                         : pathname === item.href ||
-                          pathname.startsWith(`${item.href}/`)
+                        pathname.startsWith(`${item.href}/`)
                     }
                     onNavigate={onNavigate}
                   />

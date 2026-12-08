@@ -4,12 +4,14 @@ import { fileURLToPath } from 'node:url';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const backendDirectory = path.resolve(directory, '..', '..');
-const contentKinds = ['news', 'events', 'bulletins'];
+const contentKinds = ['news', 'events', 'bulletins', 'doctors', 'home-highlights'];
 
 export const contentUploadDirectories = Object.freeze({
   news: path.join(backendDirectory, 'uploads', 'news'),
   events: path.join(backendDirectory, 'uploads', 'events'),
   bulletins: path.join(backendDirectory, 'uploads', 'bulletins'),
+  doctors: path.join(backendDirectory, 'uploads', 'doctors'),
+  'home-highlights': path.join(backendDirectory, 'uploads', 'home-highlights'),
 });
 
 await Promise.all(Object.values(contentUploadDirectories).map((uploadDirectory) =>

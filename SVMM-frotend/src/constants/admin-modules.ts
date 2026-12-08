@@ -7,6 +7,11 @@ export const ADMIN_MODULES: Record<
     description:
       "Create and maintain institutional pages, publication state, and SEO metadata.",
   },
+  highlights: {
+    title: "Homepage highlights",
+    description:
+      "Manage images, titles, and short descriptions displayed in the homepage carousel.",
+  },
   menus: {
     title: "Menu management",
     description:

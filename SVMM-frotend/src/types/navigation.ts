@@ -1,6 +1,7 @@
 export type AdminNavigationIcon =
   | "dashboard"
   | "pages"
+  | "highlights"
   | "menus"
   | "departments"
   | "treatments"
@@ -22,7 +23,8 @@ export type AdminNavigationIcon =
   | "inquiries"
   | "careers"
   | "users"
-  | "settings";
+  | "settings"
+  | "jeevanSeva";
 
 export type AdminNavigationItem = {
   href: string;

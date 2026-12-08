@@ -8,6 +8,10 @@ import { createVideoGalleryModel } from './videoGallery.model.js';
 import { newsModel, eventModel } from './newsEvent.model.js';
 import { bulletinModel } from './bulletin.model.js';
 import { financialReportModel } from './financialReport.model.js';
+import { createJivBhaveJeevanSevaModel } from './jivBhaveJeevanSeva.model.js';
+import { createDepartmentModel } from './department.model.js';
+import { createDoctorModel } from './doctor.model.js';
+import { createHomeHighlightModel } from './homeHighlight.model.js';
 import { logger } from '../config/logger.js';
 
 export const models = {
@@ -17,6 +21,10 @@ export const models = {
   galleryCategories: createGalleryCategoryModel(),
   gallery: createGalleryModel(),
   videoGallery: createVideoGalleryModel(),
+  jivBhaveJeevanSeva: createJivBhaveJeevanSevaModel(),
+  departments: createDepartmentModel(),
+  doctors: createDoctorModel(),
+  homeHighlights: createHomeHighlightModel(),
   news: newsModel,
   events: eventModel,
   bulletins: bulletinModel,

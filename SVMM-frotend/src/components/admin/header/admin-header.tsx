@@ -36,11 +36,14 @@ export function AdminHeader({ onMenuClick }: { onMenuClick: () => void }) {
           <Menu size={19} />
         </button>
         <div>
-          <p className="text-[10px] font-medium uppercase tracking-[0.13em] text-muted">
-            Administration
+          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#F57C1F]">
+            Administration Panel
           </p>
-          <p className="hidden text-xs font-semibold text-foreground sm:block">
-            {siteConfig.shortName}
+
+          <p className="hidden text-xs font-semibold sm:block text-gray-500">
+            SWAMI VIVEKANAND MEDICAL MISSION HOSPITAL MULTISPECIALITY, SURGICAL, CRITICAL CARE & RESEARCH CENTRE, NAGPUR
+          </p>
+          <p className="block text-xs font-semibold text-foreground sm:hidden">
           </p>
         </div>
       </div>
@@ -51,14 +54,14 @@ export function AdminHeader({ onMenuClick }: { onMenuClick: () => void }) {
         >
           View website
         </Link>
-        <button
+        {/* <button
           type="button"
           aria-label="Notifications"
           className="relative grid size-9 place-items-center rounded-lg text-muted hover:bg-background hover:text-foreground"
         >
           <Bell size={17} />
           <span className="absolute right-2 top-2 size-1.5 rounded-full bg-primary" />
-        </button>
+        </button> */}
         <div className="hidden h-7 w-px bg-border sm:block" />
         <details className="relative">
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl p-1.5 hover:bg-background">
@@ -81,12 +84,12 @@ export function AdminHeader({ onMenuClick }: { onMenuClick: () => void }) {
                 {logoutError}
               </p>
             )}
-            <Link
+            {/* <Link
               href="/admin/settings"
               className="block rounded-lg px-3 py-2 text-sm text-foreground hover:bg-background"
             >
               Website settings
-            </Link>
+            </Link> */}
             <button
               type="button"
               onClick={() => void handleLogout()}

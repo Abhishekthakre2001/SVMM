@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   ChevronDown,
@@ -11,6 +11,12 @@ import {
   HeartPulse,
 } from "lucide-react";
 import { InnerPage } from "@/components/website/sections/inner-page";
+import { DepartmentApiError, listPublicDepartments } from "@/services/department-api";
+import {
+  DoctorApiError,
+  getDoctorProfileImageUrl,
+  listAllDoctors,
+} from "@/services/doctor-api";
 
 type Consultant = {
   name: string;
@@ -475,7 +481,48 @@ const departments: Department[] = [
 ];
 
 export default function DepartmentsSpeciality() {
+  const [visibleDepartments, setVisibleDepartments] = useState<Department[]>([]);
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([listPublicDepartments(), listAllDoctors()])
+      .then(([activeDepartments, doctors]) => {
+        if (!active) return;
+        setVisibleDepartments(activeDepartments.map((department) => ({
+          name: department.department,
+          description:
+            departments.find((item) => item.name === department.department)?.description
+            ?? "Meet our specialist doctors and learn about the care available in this department.",
+          consultants: doctors
+            .filter((doctor) => String(doctor.department_id) === String(department.id))
+            .map((doctor) => ({
+              name: doctor.doctorname,
+              qualification: doctor.degree,
+              image: doctor.profile_image
+                ? getDoctorProfileImageUrl(doctor.profile_image)
+                : undefined,
+            })),
+        })));
+        setLoadError("");
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setLoadError(
+          cause instanceof DepartmentApiError || cause instanceof DoctorApiError
+            ? cause.message
+            : "Unable to load the department directory.",
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <InnerPage
@@ -503,9 +550,25 @@ export default function DepartmentsSpeciality() {
             </p>
           </div>
 
+          {loading && (
+            <p role="status" className="mb-5 text-sm text-slate-500">
+              Loading departments and doctors...
+            </p>
+          )}
+          {loadError && (
+            <p role="alert" className="mb-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+              {loadError}
+            </p>
+          )}
+          {!loading && !loadError && visibleDepartments.length === 0 && (
+            <p className="mb-5 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">
+              No departments are currently available.
+            </p>
+          )}
+
           {/* Department Accordion */}
           <div className="space-y-4">
-            {departments.map((department, index) => {
+            {visibleDepartments.map((department, index) => {
               const isOpen = openIndex === index;
 
               return (
@@ -595,6 +658,7 @@ export default function DepartmentsSpeciality() {
                                   fill
                                   sizes="(max-width: 640px) 100vw, 160px"
                                   className="object-cover object-top transition duration-500 group-hover:scale-105"
+                                  unoptimized
                                 />
                               ) : (
                                 <UserRound size={65} strokeWidth={1.2} />

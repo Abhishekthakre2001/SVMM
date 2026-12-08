@@ -8,7 +8,16 @@ import { createMagazineRoutes } from './magazine.routes.js';
 import { createNewsEventRoutes } from './newsEvent.routes.js';
 import { createBulletinRoutes } from './bulletin.routes.js';
 import { createFinancialReportRoutes } from './financialReport.routes.js';
-import { uploadNewsImages, uploadEventImages } from '../middlewares/contentUpload.middleware.js';
+import {
+  uploadNewsImages,
+  uploadEventImages,
+  uploadDoctorProfileImage,
+} from '../middlewares/contentUpload.middleware.js';
+import { createJivBhaveJeevanSevaRoutes } from './jivBhaveJeevanSeva.routes.js';
+import { createDepartmentRoutes } from './department.routes.js';
+import { createDoctorRoutes } from './doctor.routes.js';
+import { createHomeHighlightRoutes } from './homeHighlight.routes.js';
+import { createDashboardRoutes } from './dashboard.routes.js';
 
 export function createApiRoutes({
   authenticate,
@@ -22,6 +31,12 @@ export function createApiRoutes({
   eventController,
   bulletinController,
   financialReportController,
+  jivBhaveJeevanSevaController,
+  departmentController,
+  doctorController,
+  homeHighlightController,
+  dashboardController,
+  uploadHomeHighlightImage,
 }) {
   const router = Router();
   router.use('/auth', createAuthRoutes({ authenticate, controller: authController }));
@@ -45,5 +60,30 @@ export function createApiRoutes({
     authenticate,
     controller: financialReportController,
   }));
+  router.use('/departments', createDepartmentRoutes({
+    authenticate,
+    controller: departmentController,
+  }));
+  router.use('/doctors', createDoctorRoutes({
+    authenticate,
+    controller: doctorController,
+    uploadProfileImage: uploadDoctorProfileImage,
+  }));
+  router.use('/home-highlights', createHomeHighlightRoutes({
+    authenticate,
+    controller: homeHighlightController,
+    uploadImage: uploadHomeHighlightImage,
+  }));
+  router.use('/dashboard', createDashboardRoutes({
+    authenticate,
+    controller: dashboardController,
+  }));
+ router.use(
+  '/jiv-bhave-jeevan-seva',
+  createJivBhaveJeevanSevaRoutes({
+    controller: jivBhaveJeevanSevaController,
+    authenticate,
+  }),
+);
   return router;
 }

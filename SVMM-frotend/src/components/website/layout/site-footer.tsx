@@ -211,7 +211,7 @@ export function SiteFooter() {
         <PulseDivider />
 
         {/* Bottom bar */}
-        <div className="flex flex-col gap-3 py-6 text-xs leading-6 text-[#4A5275]/80 md:flex-row md:items-center md:justify-between">
+        {/* <div className="flex flex-col gap-3 py-6 text-xs leading-6 text-[#4A5275]/80 md:flex-row md:items-center md:justify-between">
           <p>
             © {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
           </p>
@@ -220,7 +220,75 @@ export function SiteFooter() {
             For general information, contact the institution directly.
             In an emergency, call your local emergency services.
           </p>
+        </div> */}
+
+        {/* Bottom bar */}
+        <div >
+          <div className="flex flex-col gap-5 py-6 text-xs leading-6 text-[#4A5275]/80">
+
+            {/* Copyright and legal links */}
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <p>
+                © {new Date().getFullYear()} {siteConfig.name}. All rights reserved.
+              </p>
+
+              <nav
+                aria-label="Legal"
+                className="flex flex-wrap items-center gap-x-5 gap-y-2"
+              >
+                <Link
+                  href="/privacy-policy"
+                  className={`rounded font-medium transition-colors hover:text-[#F57C1F] ${focusRing}`}
+                >
+                  Privacy Policy
+                </Link>
+
+                <span className="h-1 w-1 rounded-full bg-[#F57C1F]/50" />
+
+                <Link
+                  href="/terms-condition"
+                  className={`rounded font-medium transition-colors hover:text-[#F57C1F] ${focusRing}`}
+                >
+                  Terms & Conditions
+                </Link>
+              </nav>
+            </div>
+
+            {/* Disclaimer and designer credit */}
+            <div className="flex flex-col gap-4 border-t border-[#F57C1F]/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="max-w-2xl">
+                For general information, contact the institution directly.
+                In an emergency, call your local emergency services.
+              </p>
+
+              <a
+                href="https://webbetasolutions.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Designed by Web Beta"
+                className={`group inline-flex w-fit items-center gap-2.5 rounded-xl transition-colors hover:text-[#F57C1F] ${focusRing}`}
+              >
+                {/* Web Beta logo-style mark */}
+                <img src="./logos/web-beta.png" alt="Web Beta" className="h-9 w-25" />
+
+                <span className="flex flex-col leading-tight">
+                  <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#4A5275]/65">
+                    Designed by
+                  </span>
+                  <span className="mt-1 text-sm font-bold text-[#101D5C] transition-colors group-hover:text-[#F57C1F]">
+                    Web Beta
+                  </span>
+                </span>
+
+                <ArrowUpRight
+                  size={14}
+                  className="ml-0.5 text-[#F57C1F] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                />
+              </a>
+            </div>
+          </div>
         </div>
+
       </div>
     </footer>
   );

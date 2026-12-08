@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: SVMM API
   version: 1.0.0
-  description: Versioned authentication, contact inquiry, user administration, galleries, magazines, news, events, bulletins, and financial reports API.
+  description: Versioned authentication, contact inquiry, user administration, galleries, magazines, news, events, bulletins, financial reports, departments, and doctor directory API.
 servers:
   - url: /api/v1
     description: Current API version
@@ -16,6 +16,10 @@ tags:
   - name: Events
   - name: Bulletins
   - name: Financial reports
+  - name: Departments
+  - name: Doctors
+  - name: Homepage highlights
+  - name: Dashboard
 paths:
   /auth/register:
     post:
@@ -1429,6 +1433,442 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /departments/public:
+    get:
+      tags: [Departments]
+      summary: List active departments for the public website
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /departments:
+    get:
+      tags: [Departments]
+      summary: List departments for administrators
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+        - in: query
+          name: is_active
+          schema:
+            type: integer
+            enum: [0, 1]
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Departments]
+      summary: Create a department
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [department]
+              properties:
+                department:
+                  type: string
+                  minLength: 2
+                  maxLength: 150
+            example:
+              department: Cardiology
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /departments/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RecordId'
+    get:
+      tags: [Departments]
+      summary: Get a department
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Departments]
+      summary: Update a department or its active status
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                department:
+                  type: string
+                  minLength: 2
+                  maxLength: 150
+                is_active:
+                  type: boolean
+            example:
+              is_active: false
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Departments]
+      summary: Delete a department with no assigned doctors
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /doctors/public:
+    get:
+      tags: [Doctors]
+      summary: List active doctors in active departments for the public directory
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /doctors:
+    get:
+      tags: [Doctors]
+      summary: List doctors for administrators
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+        - in: query
+          name: department_id
+          schema:
+            type: integer
+        - in: query
+          name: is_active
+          schema:
+            type: integer
+            enum: [0, 1]
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    post:
+      tags: [Doctors]
+      summary: Create a doctor profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [department_id, doctorname, degree]
+              properties:
+                department_id:
+                  type: integer
+                doctorname:
+                  type: string
+                  minLength: 2
+                  maxLength: 150
+                degree:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+                profile_image:
+                  type: string
+                  format: binary
+            example:
+              department_id: 1
+              doctorname: Dr. Rahul Sharma
+              degree: MBBS, MD
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: Profile image exceeds the 5 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /doctors/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RecordId'
+    get:
+      tags: [Doctors]
+      summary: Get a doctor and department details
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Doctors]
+      summary: Update a doctor profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                department_id:
+                  type: integer
+                doctorname:
+                  type: string
+                  minLength: 2
+                  maxLength: 150
+                degree:
+                  type: string
+                  minLength: 1
+                  maxLength: 150
+                is_active:
+                  type: boolean
+                profile_image:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: Profile image exceeds the 5 MB limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Doctors]
+      summary: Delete a doctor profile and remove its uploaded image
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /home-highlights/public:
+    get:
+      tags: [Homepage highlights]
+      summary: List homepage highlights for the public carousel
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /home-highlights:
+    get:
+      tags: [Homepage highlights]
+      summary: List homepage highlights for administrators
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Search'
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Homepage highlights]
+      summary: Create a homepage highlight
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title, description, image]
+              properties:
+                title:
+                  type: string
+                  minLength: 2
+                  maxLength: 180
+                description:
+                  type: string
+                  minLength: 2
+                  maxLength: 500
+                image:
+                  type: string
+                  format: binary
+            example:
+              title: Community cardiac care
+              description: Our expanded cardiac care services support families across the region.
+              image: highlight.png
+      responses:
+        '201':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '413':
+          description: The image exceeds the 5 MB upload limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /home-highlights/{id}:
+    parameters:
+      - $ref: '#/components/parameters/RecordId'
+    get:
+      tags: [Homepage highlights]
+      summary: Get a homepage highlight
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Homepage highlights]
+      summary: Update a homepage highlight title or short description
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                title:
+                  type: string
+                  minLength: 2
+                  maxLength: 180
+                description:
+                  type: string
+                  minLength: 2
+                  maxLength: 500
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: The image exceeds the 5 MB upload limit.
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags: [Homepage highlights]
+      summary: Delete a homepage highlight
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: Get database record counts for admin dashboard cards
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Success'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 components:
   parameters:
     Page:
