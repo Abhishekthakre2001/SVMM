@@ -18,11 +18,11 @@ import { logger } from './logger.js';
 //   enableKeepAlive: true,
 // });
 export const pool = mysql.createPool({
-  host: environment.database.host,
-  port: environment.database.port,
-  database: environment.database.name,
-  user: environment.database.user,
-  password: environment.database.password,
+  host: '127.0.0.1',
+  port: 3306,
+  database: 'svmm',
+  user: 'svmm_app',
+  password: 'Db#2026_svmm',
   waitForConnections: true,
   connectionLimit: environment.database.connectionLimit,
   queueLimit: 0,
