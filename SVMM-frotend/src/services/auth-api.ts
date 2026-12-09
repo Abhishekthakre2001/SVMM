@@ -1,6 +1,6 @@
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ??
-  "http://localhost:5000/api/v1";
+  "http://72.61.250.112:3001/api/v1";
 
 export interface AuthUser {
   id: number | string;
