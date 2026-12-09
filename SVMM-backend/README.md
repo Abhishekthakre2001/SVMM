@@ -86,6 +86,7 @@ Jest/Supertest unit tests exercise request validation, controller responses, coo
 ## Environment variables
 
 See [.env.example](./.env.example). Required values include `DB_HOST`, `DB_NAME`, `DB_USER`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`. Optional administrator seed values must be supplied together.
+Set `CORS_ORIGINS` to a comma-separated list of exact frontend origins, including the scheme and port (for example, `http://72.61.250.112:3000,http://localhost:3000`). After changing it, restart the backend so the new allowlist takes effect.
 
 ## Layout
 
