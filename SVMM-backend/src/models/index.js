@@ -12,6 +12,7 @@ import { createJivBhaveJeevanSevaModel } from './jivBhaveJeevanSeva.model.js';
 import { createDepartmentModel } from './department.model.js';
 import { createDoctorModel } from './doctor.model.js';
 import { createHomeHighlightModel } from './homeHighlight.model.js';
+import { createDonationModel } from './donation.model.js';
 import { logger } from '../config/logger.js';
 
 export const models = {
@@ -25,6 +26,7 @@ export const models = {
   departments: createDepartmentModel(),
   doctors: createDoctorModel(),
   homeHighlights: createHomeHighlightModel(),
+  donations: createDonationModel(),
   news: newsModel,
   events: eventModel,
   bulletins: bulletinModel,

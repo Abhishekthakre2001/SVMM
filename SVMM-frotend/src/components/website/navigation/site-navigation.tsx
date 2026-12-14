@@ -687,9 +687,9 @@ export function SiteNavigation() {
                 </div>
                 <div className="mt-6 flex items-center justify-between gap-4 border-t border-[#F57C1F]/20 pt-4 text-sm text-[#4A5275]">
                   <span>Choose an item to continue.</span>
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#1F3FA3]">
+                  {/* <span className="inline-flex items-center gap-1.5 font-semibold text-[#1F3FA3]">
                     Explore above <ArrowRight size={14} />
-                  </span>
+                  </span> */}
                 </div>
               </div>
             </div>

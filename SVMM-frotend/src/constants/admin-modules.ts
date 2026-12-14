@@ -107,6 +107,11 @@ export const ADMIN_MODULES: Record<
     description:
       "Review messages submitted through the website, add remarks, and mark inquiries resolved.",
   },
+  donations: {
+    title: "Donations",
+    description:
+      "Review online donor details, donation purposes, amounts, and Razorpay payment status.",
+  },
   careers: {
     title: "Careers",
     description:

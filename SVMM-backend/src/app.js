@@ -54,6 +54,8 @@ import { createHomeHighlightController } from './controllers/homeHighlight.contr
 import { uploadHomeHighlightImage } from './middlewares/contentUpload.middleware.js';
 import { dashboardService } from './services/dashboard.service.js';
 import { createDashboardController } from './controllers/dashboard.controller.js';
+import { donationService } from './services/donation.service.js';
+import { createDonationController } from './controllers/donation.controller.js';
 
 export function createApp({
   auth = authService,
@@ -70,6 +72,7 @@ export function createApp({
   doctors = doctorService,
   homeHighlights = homeHighlightService,
   dashboard = dashboardService,
+  donations = donationService,
   financialReports = financialReportService,
   userModel = models.users,
   databasePool = pool,
@@ -89,11 +92,12 @@ export function createApp({
     bulletinController: createBulletinController(bulletins),
     financialReportController: createFinancialReportController(financialReports),
     jivBhaveJeevanSevaController:
-  createJivBhaveJeevanSevaController(jivBhaveJeevanSeva),
+      createJivBhaveJeevanSevaController(jivBhaveJeevanSeva),
     departmentController: createDepartmentController(departments),
     doctorController: createDoctorController(doctors),
     homeHighlightController: createHomeHighlightController(homeHighlights),
     dashboardController: createDashboardController(dashboard),
+    donationController: createDonationController(donations),
     uploadHomeHighlightImage,
   };
   const routes = createApiRoutes(dependencies);
@@ -107,6 +111,10 @@ export function createApp({
       return callback(new ApiError(403, 'Origin is not allowed by CORS'));
     },
   }));
+  app.use(
+    '/api/v1/donations/webhook',
+    express.raw({ type: 'application/json', limit: '1mb', inflate: false }),
+  );
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   app.use(morgan((tokens, req, res) => JSON.stringify({
@@ -175,10 +183,10 @@ export function createApp({
   app.use((error, req, res, next) => {
     cleanupUploadedFinancialReportFile(req.file)
       .catch((cleanupError) => {
-      logger.error('Uploaded financial report cleanup failed', {
-        code: cleanupError.code,
-        message: cleanupError.message,
-      });
+        logger.error('Uploaded financial report cleanup failed', {
+          code: cleanupError.code,
+          message: cleanupError.message,
+        });
       })
       .finally(() => next(error));
   });

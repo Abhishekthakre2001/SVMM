@@ -21,6 +21,7 @@ export type AdminNavigationIcon =
   | "banners"
   | "media"
   | "inquiries"
+  | "donations"
   | "careers"
   | "users"
   | "settings"

@@ -60,8 +60,8 @@ export default function ContactUs() {
     <InnerPage
       breadcrumbs={[
         { label: "Home", href: "/" },
-        { label: "About Us", href: "/about" },
-        { label: "Key Features" },
+        // { label: "About Us", href: "/about" },
+        { label: "Contact Us" },
       ]}
     >
       <section className="bg-gray-50 p-4">
@@ -260,6 +260,8 @@ export default function ContactUs() {
                     required
                     minLength={2}
                     maxLength={120}
+                    pattern="[A-Za-z ]+"
+                    title="Only alphabets and spaces are allowed"
                     className="w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#D9580A] focus:ring-2 focus:ring-[#D9580A]/10"
                   />
                 </div>
@@ -292,9 +294,11 @@ export default function ContactUs() {
                       value={formData.phone}
                       onChange={handleChange}
                       placeholder="Enter phone number"
-                      maxLength={16}
-                     
-                      title="Enter a valid phone number, including country code if needed."
+                      maxLength={10}
+                      minLength={10}
+                      pattern="[0-9]{10}"
+
+                      title="Enter a valid phone number."
                       required
                       className="w-full rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-[#D9580A] focus:ring-2 focus:ring-[#D9580A]/10"
                     />

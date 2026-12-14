@@ -48,6 +48,10 @@ For production, run `npm start` under a process manager or container orchestrato
 - `POST /api/v1/contacts` (public contact form submission)
 - `GET /api/v1/contacts` (administrator; paginated search and status filter)
 - `PATCH /api/v1/contacts/:id` (administrator; update status and remark)
+- `POST /api/v1/donations/orders` (public; create a Razorpay order and pending donation record)
+- `POST /api/v1/donations/verify` (public; verify and record a captured Razorpay payment)
+- `POST /api/v1/donations/webhook` (public; verify Razorpay webhook signature and process captured payments)
+- `GET /api/v1/donations` (administrator; paginated donor and payment records)
 - `GET /api/v1/users` (administrator; pagination, search, filters, sorting)
 - `GET /api/v1/users/:id` (administrator)
 - `PATCH /api/v1/users/:id` (administrator)
@@ -69,6 +73,8 @@ Changing a password revokes all refresh sessions and clears the current browser'
 - `users`: unique email, role and status, password hash, timestamps.
 - `refresh_tokens`: hashed rotating refresh credentials, family replay tracking, expiry and revocation timestamps.
 - `enquiries`: website contact submissions, inquiry status, and administrator remarks.
+- `donations`: donor details, PAN, donation purpose and amount, and Razorpay order/payment status. PAN values are masked in admin listing responses.
+- `razorpay_webhook_events`: uniquely identified webhook events, committed atomically with payment status changes.
 - `database_migrations`: applied migration filenames and timestamps.
 
 Password reset tokens and the recovery email outbox are not used or created after migration 003. Migration instructions are in [docs/authentication-flow.md](./docs/authentication-flow.md).
@@ -86,7 +92,36 @@ Jest/Supertest unit tests exercise request validation, controller responses, coo
 ## Environment variables
 
 See [.env.example](./.env.example). Required values include `DB_HOST`, `DB_NAME`, `DB_USER`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`. Optional administrator seed values must be supplied together.
+For online donations, configure `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` on the backend together. Configure `RAZORPAY_WEBHOOK_SECRET` separately; it is required in production. Keep all secrets out of frontend variables and source control. The donation form only supports INR and PAN values are masked in the admin listing.
 Set `CORS_ORIGINS` to a comma-separated list of exact frontend origins, including the scheme and port (for example, `http://72.61.250.112:3000,http://localhost:3000`). After changing it, restart the backend so the new allowlist takes effect.
+
+## Razorpay donation payments and webhook setup
+
+In the Razorpay Dashboard, create a webhook for the exact public URL
+`https://<api-host>/api/v1/donations/webhook`, select the `payment.captured` event, and set its webhook secret in the backend's `RAZORPAY_WEBHOOK_SECRET`. Test and live modes have separate credentials and webhook secrets. The endpoint verifies the signature against the unmodified request bytes and does not require user authentication. Keep the endpoint reachable over HTTPS so Razorpay can retry non-2xx responses.
+
+The donation form sends an `Idempotency-Key` header when creating an order. API clients should also reuse the same key for retries of one logical donation and use a new key for a new donation. The backend persists the local donation intent before calling Razorpay. If the external order result is uncertain, it looks up the Razorpay order by its stored receipt before attempting another creation. A `503` during reconciliation can be retried with the same key. If automatic lookup continues to fail, use the `donationId`, order ID, and receipt in the safe reconciliation log to reconcile the order in the Razorpay Dashboard; never create a second order manually without checking that receipt.
+
+Example create-order request:
+
+```http
+POST /api/v1/donations/orders
+Content-Type: application/json
+Idempotency-Key: 8c0c631e-1f54-40d1-8910-95be602568d2
+
+{"name":"Jamie Lee","email":"jamie@example.com","mobile":"9876543210","pan":"ABCDE1234F","purpose":"Patient care","amount":125}
+```
+
+The existing frontend verification request remains:
+
+```http
+POST /api/v1/donations/verify
+Content-Type: application/json
+
+{"donationId":"18","razorpay_order_id":"order_...","razorpay_payment_id":"pay_...","razorpay_signature":"<checkout signature>"}
+```
+
+Razorpay sends webhooks with `x-razorpay-signature` and `x-razorpay-event-id`; clients must not call the webhook endpoint themselves as a substitute for checkout verification. A database error rolls back both the event record and payment update so Razorpay can retry. Duplicate successfully processed event IDs receive HTTP 200 without applying the payment a second time.
 
 ## Layout
 

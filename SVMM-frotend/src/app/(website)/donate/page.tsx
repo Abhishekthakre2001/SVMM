@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Heart,
   HandHeart,
@@ -15,8 +15,75 @@ import {
   Users,
   HeartPulse,
   Globe,
+  X,
 } from "lucide-react";
 import { InnerPage } from "@/components/website/sections/inner-page";
+import {
+  createDonationOrder,
+  verifyDonationPayment,
+} from "@/services/donation-api";
+
+type CheckoutSuccess = {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+};
+
+type CheckoutOptions = {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill: { name: string; email: string; contact: string };
+  theme: { color: string };
+  handler: (response: CheckoutSuccess) => void;
+  modal: { ondismiss: () => void };
+};
+
+type RazorpayCheckout = {
+  new (options: CheckoutOptions): {
+    open: () => void;
+    close: () => void;
+    on: (event: "payment.failed", callback: () => void) => void;
+  };
+};
+
+declare global {
+  interface Window {
+    Razorpay?: RazorpayCheckout;
+  }
+}
+
+function loadRazorpayCheckout() {
+  if (window.Razorpay) return Promise.resolve();
+
+  return new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+    );
+    const script = existing ?? document.createElement("script");
+    const onLoad = () => {
+      script.removeEventListener("load", onLoad);
+      script.removeEventListener("error", onError);
+      if (window.Razorpay) resolve();
+      else reject(new Error("Razorpay checkout did not load."));
+    };
+    const onError = () => {
+      script.removeEventListener("load", onLoad);
+      script.removeEventListener("error", onError);
+      reject(new Error("Unable to load Razorpay checkout. Please try again."));
+    };
+    script.addEventListener("load", onLoad, { once: true });
+    script.addEventListener("error", onError, { once: true });
+    if (!existing) {
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.async = true;
+      document.body.appendChild(script);
+    }
+  });
+}
 
 const bankAccounts = [
   {
@@ -87,11 +154,110 @@ function CopyButton({ value }: { value: string }) {
 }
 
 export default function Donate() {
+  const orderIdempotencyKey = useRef<string | null>(null);
+  const [donationFormOpen, setDonationFormOpen] = useState(false);
+  const [donationSubmitting, setDonationSubmitting] = useState(false);
+  const [donationError, setDonationError] = useState("");
+  const [donationSuccess, setDonationSuccess] = useState("");
+
+  const handleDonationSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const values = {
+      name: String(formData.get("name") ?? "").trim(),
+      email: String(formData.get("email") ?? "").trim(),
+      mobile: String(formData.get("mobile") ?? "").trim(),
+      pan: String(formData.get("pan") ?? "").trim().toUpperCase(),
+      purpose: String(formData.get("purpose") ?? "").trim(),
+      amount: Number(formData.get("amount")),
+    };
+
+    setDonationSubmitting(true);
+    setDonationError("");
+    setDonationSuccess("");
+    try {
+      await loadRazorpayCheckout();
+      const Razorpay = window.Razorpay;
+      if (!Razorpay) {
+        throw new Error("Razorpay checkout is unavailable. Please try again.");
+      }
+
+      orderIdempotencyKey.current ??= crypto.randomUUID();
+      const order = await createDonationOrder(values, orderIdempotencyKey.current);
+      orderIdempotencyKey.current = null;
+      const checkout: InstanceType<RazorpayCheckout> = new Razorpay({
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "Swami Vivekanand Medical Mission",
+        description: values.purpose,
+        order_id: order.orderId,
+        prefill: {
+          name: values.name,
+          email: values.email,
+          contact: values.mobile,
+        },
+        theme: { color: "#D9580A" },
+        handler: (response) => {
+          void verifyDonationPayment({
+            donationId: order.donationId,
+            ...response,
+          })
+            .then(() => {
+              orderIdempotencyKey.current = null;
+              setDonationSuccess(
+                "Thank you for your donation. Your payment has been confirmed.",
+              );
+              setDonationFormOpen(false);
+              form.reset();
+            })
+            .catch((cause: unknown) => {
+              setDonationError(
+                cause instanceof Error
+                  ? cause.message
+                  : "Payment was received but could not be confirmed. Please contact SVMM.",
+              );
+            })
+            .finally(() => setDonationSubmitting(false));
+        },
+        modal: {
+          ondismiss: () => {
+            orderIdempotencyKey.current = null;
+            setDonationSubmitting(false);
+          },
+        },
+      });
+      checkout.on("payment.failed", () => {
+        orderIdempotencyKey.current = null;
+        setDonationError("Payment could not be completed. Please try again.");
+        setDonationSubmitting(false);
+      });
+      checkout.open();
+    } catch (cause) {
+      if (
+        cause instanceof Error
+        && "status" in cause
+        && typeof cause.status === "number"
+        && cause.status >= 400
+        && cause.status < 500
+      ) {
+        orderIdempotencyKey.current = null;
+      }
+      setDonationError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to start your donation. Please try again.",
+      );
+      setDonationSubmitting(false);
+    }
+  };
+
   return (
     <InnerPage
       breadcrumbs={[
         { label: "Home", href: "/" },
-        { label: "Education" },
+        { label: "Donate" },
       ]}
     >
       <main className="bg-white text-slate-700">
@@ -358,19 +524,162 @@ export default function Donate() {
               to those who need it most.
             </p>
 
-            <a
-              href="/contact"
+            <button
+              type="button"
+              onClick={() => {
+                setDonationError("");
+                setDonationFormOpen(true);
+              }}
               className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#D9580A] px-7 py-3.5 font-semibold text-white transition hover:bg-orange-700"
             >
-              Contact Us
+              Donate Online
               <ArrowRight size={18} />
-            </a>
+            </button>
+            {donationSuccess && (
+              <p role="status" className="mt-5 text-sm font-medium text-green-700">
+                {donationSuccess}
+              </p>
+            )}
 
             <p className="mt-6 font-[Fraunces] text-lg italic text-[#101D5C]">
               “Serve Poor as God”
             </p>
           </div>
         </section>
+        {donationFormOpen && (
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !donationSubmitting) {
+                setDonationFormOpen(false);
+              }
+            }}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="donation-form-title"
+              className="my-auto max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl sm:p-8"
+            >
+              <div className="mb-6 flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D9580A]">
+                    Secure online donation
+                  </p>
+                  <h2
+                    id="donation-form-title"
+                    className="mt-2 font-[Fraunces] text-2xl font-semibold text-[#101D5C]"
+                  >
+                    Donor details
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close donation form"
+                  disabled={donationSubmitting}
+                  onClick={() => setDonationFormOpen(false)}
+                  className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <form onSubmit={handleDonationSubmit} className="space-y-4">
+                <label className="block text-sm font-medium text-slate-700">
+                  Donor name
+                  <input
+                    required
+                    name="name"
+                    minLength={2}
+                    maxLength={120}
+                    autoComplete="name"
+                    className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 px-3 outline-none focus:border-[#D9580A]"
+                  />
+                </label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-medium text-slate-700">
+                    Email
+                    <input
+                      required
+                      type="email"
+                      name="email"
+                      maxLength={254}
+                      autoComplete="email"
+                      className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 px-3 outline-none focus:border-[#D9580A]"
+                    />
+                  </label>
+                  <label className="block text-sm font-medium text-slate-700">
+                    Mobile number
+                    <input
+                      required
+                      type="tel"
+                      name="mobile"
+                      inputMode="numeric"
+                      pattern="[6-9][0-9]{9}"
+                      maxLength={10}
+                      autoComplete="tel-national"
+                      title="Enter a valid 10-digit Indian mobile number"
+                      className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 px-3 outline-none focus:border-[#D9580A]"
+                    />
+                  </label>
+                </div>
+                <label className="block text-sm font-medium text-slate-700">
+                  PAN
+                  <input
+                    required
+                    name="pan"
+                    minLength={10}
+                    maxLength={10}
+                    pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]"
+                    title="Enter a valid 10-character PAN"
+                    autoCapitalize="characters"
+                    className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 px-3 uppercase outline-none focus:border-[#D9580A]"
+                  />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  Donation purpose
+                  <input
+                    required
+                    name="purpose"
+                    minLength={3}
+                    maxLength={250}
+                    placeholder="For example, patient care or general support"
+                    className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 px-3 outline-none focus:border-[#D9580A]"
+                  />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  Donation amount (INR)
+                  <input
+                    required
+                    type="number"
+                    name="amount"
+                    min="1"
+                    max="10000000"
+                    step="1"
+                    inputMode="numeric"
+                    placeholder="Enter amount in rupees"
+                    className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 px-3 outline-none focus:border-[#D9580A]"
+                  />
+                </label>
+                {donationError && (
+                  <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                    {donationError}
+                  </p>
+                )}
+                <p className="text-xs leading-5 text-slate-500">
+                  Your PAN is collected for donation records and is shown masked in the admin panel.
+                </p>
+                <button
+                  type="submit"
+                  disabled={donationSubmitting}
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#D9580A] px-5 font-semibold text-white transition hover:bg-orange-700 disabled:cursor-wait disabled:opacity-60"
+                >
+                  {donationSubmitting ? "Connecting to Razorpay..." : "Continue to secure payment"}
+                  <ArrowRight size={18} />
+                </button>
+              </form>
+            </section>
+          </div>
+        )}
       </main>
     </InnerPage>
 

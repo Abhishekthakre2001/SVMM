@@ -48,7 +48,7 @@ if (!['error', 'warn', 'info', 'debug'].includes(logLevel)) {
   throw new Error('LOG_LEVEL must be error, warn, info, or debug');
 }
 
-const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://72.61.250.112:3000, http://localhost:3000')
+const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:3000')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -64,6 +64,19 @@ for (const origin of corsOrigins) {
 }
 if (nodeEnv === 'production' && corsOrigins.length === 0) {
   throw new Error('Production requires at least one CORS_ORIGINS entry');
+}
+
+const razorpayKeyId = process.env.RAZORPAY_KEY_ID?.trim() ?? '';
+const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET?.trim() ?? '';
+const razorpayWebhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim() ?? '';
+if (Boolean(razorpayKeyId) !== Boolean(razorpayKeySecret)) {
+  throw new Error('RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be configured together');
+}
+if (nodeEnv === 'production' && !razorpayWebhookSecret) {
+  throw new Error('RAZORPAY_WEBHOOK_SECRET is required in production');
+}
+if (razorpayWebhookSecret && razorpayWebhookSecret === razorpayKeySecret) {
+  throw new Error('RAZORPAY_WEBHOOK_SECRET must be different from RAZORPAY_KEY_SECRET');
 }
 
 export const environment = Object.freeze({
@@ -84,6 +97,11 @@ export const environment = Object.freeze({
     accessExpiresIn: tokenLifetime('JWT_ACCESS_EXPIRES_IN', '15m', 86400),
     refreshSecret,
     refreshExpiresIn: tokenLifetime('JWT_REFRESH_EXPIRES_IN', '7d', 2592000),
+  },
+  razorpay: {
+    keyId: razorpayKeyId,
+    keySecret: razorpayKeySecret,
+    webhookSecret: razorpayWebhookSecret,
   },
   refreshCookie: {
     name: 'svmm_refresh',

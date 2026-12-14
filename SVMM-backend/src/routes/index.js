@@ -18,6 +18,7 @@ import { createDepartmentRoutes } from './department.routes.js';
 import { createDoctorRoutes } from './doctor.routes.js';
 import { createHomeHighlightRoutes } from './homeHighlight.routes.js';
 import { createDashboardRoutes } from './dashboard.routes.js';
+import { createDonationRoutes } from './donation.routes.js';
 
 export function createApiRoutes({
   authenticate,
@@ -36,6 +37,7 @@ export function createApiRoutes({
   doctorController,
   homeHighlightController,
   dashboardController,
+  donationController,
   uploadHomeHighlightImage,
 }) {
   const router = Router();
@@ -77,6 +79,10 @@ export function createApiRoutes({
   router.use('/dashboard', createDashboardRoutes({
     authenticate,
     controller: dashboardController,
+  }));
+  router.use('/donations', createDonationRoutes({
+    authenticate,
+    controller: donationController,
   }));
  router.use(
   '/jiv-bhave-jeevan-seva',

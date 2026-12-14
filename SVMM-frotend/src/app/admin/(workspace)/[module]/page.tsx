@@ -5,6 +5,7 @@ import { PageHeading } from "@/components/admin/common/page-heading";
 import { BulletinsManager } from "@/components/admin/updates/bulletins-manager";
 import { NewsEventManager } from "@/components/admin/updates/news-event-manager";
 import { FinancialReportsManager } from "@/components/admin/financial-reports/financial-reports-manager";
+import { DonationsManager } from "@/components/admin/donations/donations-manager";
 import { ADMIN_MODULES } from "@/constants/admin-modules";
 
 type AdminModulePageProps = {
@@ -59,6 +60,19 @@ export default async function AdminModulePage({
           description={config.description}
         />
         <BulletinsManager />
+      </>
+    );
+  }
+
+  if (module === "donations") {
+    return (
+      <>
+        <PageHeading
+          eyebrow="Fundraising"
+          title={config.title}
+          description={config.description}
+        />
+        <DonationsManager />
       </>
     );
   }

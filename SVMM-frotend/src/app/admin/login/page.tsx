@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, HeartPulse } from "lucide-react";
@@ -13,14 +14,23 @@ export default function AdminLoginPage() {
   return (
     <main className="grid min-h-screen lg:grid-cols-[1fr_0.88fr]">
       <section className="relative hidden overflow-hidden bg-secondary-dark p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
-        <div className="absolute -right-36 top-12 size-[480px] rounded-full border border-white/10" />
-        <div className="absolute -right-20 top-28 size-[360px] rounded-full border border-white/10" />
+        {/* <div className="absolute -right-36 top-12 size-[480px] rounded-full border border-white/10" />
+        <div className="absolute -right-20 top-28 size-[360px] rounded-full border border-white/10" /> */}
         <Link
           href="/"
           className="relative flex w-fit items-center gap-3 text-sm font-semibold"
         >
-          <span className="grid size-10 place-items-center rounded-xl bg-primary text-white">
-            <HeartPulse size={21} />
+          <span className="relative grid size-[60px] shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FFA24D] via-[#F57C1F] to-[#D9580A] p-[3px] shadow-[0_8px_20px_rgba(245,124,31,0.35)] transition-transform duration-300 group-hover:scale-105">
+            <span className="relative block size-full overflow-hidden rounded-full bg-white ring-2 ring-white">
+              <Image
+                src="/SVMMlogo.jpg"
+                alt=""
+                fill
+                priority
+                sizes="60px"
+                className="object-cover"
+              />
+            </span>
           </span>
           {siteConfig.name}
         </Link>
