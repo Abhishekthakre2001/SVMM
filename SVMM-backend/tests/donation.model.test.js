@@ -84,6 +84,20 @@ function createPaymentDatabase() {
 }
 
 describe('donation model transaction behavior', () => {
+  it('loads donation details without relying on an unconfigured foundations table', async () => {
+    const donation = { id: '18', email: 'donor@example.com' };
+    const database = {
+      execute: jest.fn().mockResolvedValue([[donation]]),
+    };
+    const model = createDonationModel();
+
+    await expect(model.findById(database, '18')).resolves.toEqual(donation);
+    expect(database.execute).toHaveBeenCalledWith(
+      'SELECT * FROM donations WHERE id = ? LIMIT 1',
+      ['18'],
+    );
+  });
+
   it('commits an event only after its work completes and skips processed duplicates', async () => {
     const { pool, events, connection } = createWebhookDatabase();
     const model = createDonationModel();

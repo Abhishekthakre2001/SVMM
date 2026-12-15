@@ -6,6 +6,7 @@ import { logger } from '../config/logger.js';
 import { models } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
+import { sendDonationReceipt } from './donationMail.service.js';
 
 const razorpayClient = environment.razorpay.keyId && environment.razorpay.keySecret
   ? new Razorpay({
@@ -152,18 +153,52 @@ export function createDonationService({
       throw new ApiError(409, 'Payment has not been captured yet');
     }
 
+
     let result;
+
     try {
       result = connection
-        ? await model.confirmCapturedPaymentInTransaction(connection, { orderId, paymentId })
-        : await model.confirmCapturedPayment(pool, { orderId, paymentId });
+        ? await model.confirmCapturedPaymentInTransaction(
+          connection,
+          { orderId, paymentId },
+        )
+        : await model.confirmCapturedPayment(
+          pool,
+          { orderId, paymentId },
+        );
     } catch (error) {
       if (isDuplicateError(error)) {
-        throw new ApiError(409, 'This payment is already associated with another donation');
+        throw new ApiError(
+          409,
+          'This payment is already associated with another donation',
+        );
       }
       throw error;
     }
+
+    if (result.status === 'paid') {
+      try {
+        const donation = await model.findById(
+          pool,
+          result.donationId,
+        );
+
+        if (donation) {
+          console.log('Sending donation receipt email for donation ID:', donation.id);
+          await sendDonationReceipt({
+            ...donation,
+            amount: Number(donation.amount_paise) / 100,
+            razorpay_payment_id: paymentId,
+            payment_status: 'PAID',
+          });
+        }
+      } catch (error) {
+        console.error('Donation receipt email failed:', error);
+      }
+    }
+
     return paymentResult(result);
+
   }
 
   return {

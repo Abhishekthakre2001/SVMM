@@ -161,13 +161,12 @@ export function createDonationModel() {
       );
     },
 
-    async findById(database = databasePool, id) {
-      const [rows] = await database.execute(
-        `SELECT id, amount_paise, currency, razorpay_order_id, razorpay_payment_id,
-                payment_status
-         FROM donations WHERE id = ? LIMIT 1`,
+    async findById(connection, id) {
+      const [rows] = await connection.execute(
+        'SELECT * FROM donations WHERE id = ? LIMIT 1',
         [id],
       );
+
       return rows[0] ?? null;
     },
 

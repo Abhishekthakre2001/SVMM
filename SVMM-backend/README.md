@@ -33,6 +33,8 @@ npm run dev
 
 The migration command applies each numbered migration once and records it in `database_migrations`. Migrations 004 and 005 create or rename the website contact submissions table to `enquiries`; if neither table exists, migration 005 creates it. Migration 003 restores the hashed refresh-session table; password recovery remains removed. The prior migration 002 dropped refresh sessions and recovery data, so existing users need to sign in again after migration. See [docs/authentication-flow.md](./docs/authentication-flow.md) for the full migration instructions and authentication flow.
 
+Run `npm run migrate` against the production database as a release step before starting the updated backend. In particular, migration 020 adds the donation order-intent columns used by `POST /api/v1/donations/orders`; without it, MySQL reports `Unknown column 'order_receipt'`.
+
 `npm run seed` creates an initial administrator only when `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` are all set. It never resets an existing account's password. Remove those seed variables after initial setup.
 
 For production, run `npm start` under a process manager or container orchestrator. The server verifies the database before listening, handles `SIGINT`/`SIGTERM`, and closes the pool gracefully. Terminate TLS at a trusted reverse proxy and configure proxy trust there before deploying behind one.
