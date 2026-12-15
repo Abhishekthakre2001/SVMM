@@ -48,7 +48,7 @@ if (!['error', 'warn', 'info', 'debug'].includes(logLevel)) {
   throw new Error('LOG_LEVEL must be error, warn, info, or debug');
 }
 
-const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:3000')
+const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:3000,https://svmm-frontend.onrender.com')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
