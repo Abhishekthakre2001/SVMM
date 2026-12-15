@@ -17,7 +17,7 @@ export function donationReceiptTemplate(donation) {
     payment_status,
     created_at,
   } = donation;
-  const donorEmail = donation.donor_email || donation.email;
+  const donorEmail = donation.email || donation.donor_email;
   const purpose = donation.donation_purpose ?? donation.purpose ?? 'General Donation';
   const amount = donation.amount
     ?? (donation.amount_paise == null ? 0 : Number(donation.amount_paise) / 100);

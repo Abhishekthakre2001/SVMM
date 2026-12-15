@@ -8,7 +8,7 @@ const organizationLogoPath = fileURLToPath(
 );
 
 export async function sendDonationReceipt(donation) {
-  const recipient = donation?.donor_email || donation?.email;
+  const recipient = donation?.email || donation?.donor_email;
   if (!recipient) throw new Error('Donor email is missing');
 
   return sendMail({
