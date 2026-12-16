@@ -79,40 +79,90 @@ export function createAuthService({
     },
 
     async refresh(token) {
-      console.log('refresh token:', token);
       let payload;
       try {
         payload = verifyRefreshToken(token);
-      } catch {
+      } catch (error) {
+        const reason = !token
+          ? 'missing_token'
+          : error.name === 'TokenExpiredError'
+            ? 'jwt_expired'
+            : error.name === 'NotBeforeError'
+              ? 'jwt_not_active'
+              : error.name === 'JsonWebTokenError'
+                ? 'invalid_jwt'
+                : 'jwt_verification_failed';
+        logger.warn('Refresh token rejected', {
+          reason,
+          tokenExpiresAt: error.expiredAt instanceof Date
+            ? error.expiredAt.toISOString()
+            : null,
+        });
         throw new ApiError(401, 'Invalid or expired refresh token');
       }
 
       const result = await transaction(async (connection) => {
         const storedToken = await refreshTokens.findByHashForUpdate(connection, hashToken(token));
-        if (!storedToken
-          || String(storedToken.user_id) !== payload.sub
+        if (!storedToken) {
+          logger.warn('Refresh token rejected', {
+            reason: 'database_record_not_found',
+            tokenExpiresAt: new Date(payload.exp * 1000).toISOString(),
+          });
+          return null;
+        }
+
+        const storedExpiresAt = new Date(storedToken.expires_at);
+        if (String(storedToken.user_id) !== payload.sub
           || storedToken.family_id !== payload.familyId) {
+          logger.warn('Refresh token rejected', {
+            reason: 'database_claim_mismatch',
+            databaseRecordFound: true,
+            tokenExpiresAt: new Date(payload.exp * 1000).toISOString(),
+            databaseExpiresAt: storedExpiresAt.toISOString(),
+          });
           return null;
         }
 
         if (storedToken.revoked_at) {
           await refreshTokens.revokeFamily(connection, storedToken.user_id, storedToken.family_id);
+          logger.warn('Refresh token replay detected', {
+            databaseRecordFound: true,
+            tokenExpiresAt: new Date(payload.exp * 1000).toISOString(),
+            databaseExpiresAt: storedExpiresAt.toISOString(),
+          });
           return { replayDetected: true };
         }
 
-        if (new Date(storedToken.expires_at).getTime() <= Date.now()) {
+        if (storedExpiresAt.getTime() <= Date.now()) {
           await refreshTokens.revoke(connection, storedToken.id);
+          logger.warn('Refresh token rejected', {
+            reason: 'database_record_expired',
+            databaseRecordFound: true,
+            tokenExpiresAt: new Date(payload.exp * 1000).toISOString(),
+            databaseExpiresAt: storedExpiresAt.toISOString(),
+          });
           return null;
         }
 
         const user = await users.findById(connection, payload.sub);
         if (!user || user.status !== 'active') {
           await refreshTokens.revokeFamily(connection, storedToken.user_id, storedToken.family_id);
+          logger.warn('Refresh token rejected', {
+            reason: 'user_missing_or_inactive',
+            databaseRecordFound: true,
+            tokenExpiresAt: new Date(payload.exp * 1000).toISOString(),
+            databaseExpiresAt: storedExpiresAt.toISOString(),
+          });
           return null;
         }
 
         const tokens = await issueTokens(connection, user, storedToken.family_id);
         await refreshTokens.revoke(connection, storedToken.id, tokens.refreshTokenId);
+        logger.info('Refresh token rotated', {
+          databaseRecordFound: true,
+          tokenExpiresAt: new Date(payload.exp * 1000).toISOString(),
+          databaseExpiresAt: storedExpiresAt.toISOString(),
+        });
         return { user, ...tokens };
       });
 

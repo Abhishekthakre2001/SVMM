@@ -3,6 +3,7 @@ import { messages } from '../constants/messages.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/response.js';
 import { environment } from '../config/environment.js';
+import { logger } from '../config/logger.js';
 import { clearRefreshCookie, setRefreshCookie } from '../utils/authCookie.js';
 
 export function createAuthController(service = authService) {
@@ -26,7 +27,13 @@ export function createAuthController(service = authService) {
     }),
 
     refresh: asyncHandler(async (req, res) => {
-      const data = await service.refresh(req.cookies?.[environment.refreshCookie.name]);
+      const token = req.cookies?.[environment.refreshCookie.name];
+      logger.info('Refresh request received', {
+        cookieReceived: Boolean(token),
+        origin: req.get('origin') ?? null,
+        hostname: req.hostname,
+      });
+      const data = await service.refresh(token);
       return sendSession(res, 200, messages.tokenRefreshed, data);
     }),
 

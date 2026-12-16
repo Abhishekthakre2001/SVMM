@@ -31,7 +31,7 @@ export function verifyRefreshToken(token) {
     algorithms: ['HS256'],
   });
   if (payload.type !== 'refresh' || typeof payload.sub !== 'string'
-    || typeof payload.familyId !== 'string') {
+    || typeof payload.familyId !== 'string' || typeof payload.exp !== 'number') {
     throw new jwt.JsonWebTokenError('Invalid refresh token');
   }
   return payload;

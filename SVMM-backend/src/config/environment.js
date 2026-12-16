@@ -48,7 +48,8 @@ if (!['error', 'warn', 'info', 'debug'].includes(logLevel)) {
   throw new Error('LOG_LEVEL must be error, warn, info, or debug');
 }
 
-const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:3000,https://svmm-frontend.onrender.com')
+const corsOrigins = (process.env.CORS_ORIGINS
+  ?? (nodeEnv === 'production' ? '' : 'http://localhost:3000'))
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -62,9 +63,19 @@ for (const origin of corsOrigins) {
     throw new Error(`CORS_ORIGINS contains an invalid origin: ${origin}`);
   }
 }
-if (nodeEnv === 'production' && corsOrigins.length === 0) {
-  throw new Error('Production requires at least one CORS_ORIGINS entry');
+if (nodeEnv === 'production' && (corsOrigins.length === 0 || !process.env.CORS_ORIGINS?.trim())) {
+  throw new Error('Production requires an explicit CORS_ORIGINS value');
 }
+
+if (nodeEnv === 'production' && !process.env.TRUST_PROXY_HOPS?.trim()) {
+  throw new Error('Production requires TRUST_PROXY_HOPS to match the verified proxy chain');
+}
+const trustProxyHops = positiveInteger(
+  'TRUST_PROXY_HOPS',
+  0,
+  0,
+  10,
+);
 
 const razorpayKeyId = process.env.RAZORPAY_KEY_ID?.trim() ?? '';
 const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET?.trim() ?? '';
@@ -84,6 +95,7 @@ export const environment = Object.freeze({
   port: positiveInteger('PORT', 5000, 1, 65535),
   logLevel,
   corsOrigins,
+  trustProxyHops,
   database: {
     host: required('DB_HOST'),
     port: positiveInteger('DB_PORT', 3306, 1, 65535),
@@ -106,7 +118,7 @@ export const environment = Object.freeze({
   refreshCookie: {
     name: 'svmm_refresh',
     path: '/api/v1/auth',
-    sameSite: 'none',
+    sameSite: nodeEnv === 'production' ? 'none' : 'lax',
     secure: nodeEnv === 'production',
     httpOnly: true,
     maxAge: (() => {

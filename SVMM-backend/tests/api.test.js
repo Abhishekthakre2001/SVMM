@@ -9,6 +9,7 @@ import { cleanupUploadedMagazineFile, magazineUploadDirectory } from '../src/uti
 import { removeContentFile } from '../src/utils/contentFiles.js';
 import { removeFinancialReportFile } from '../src/utils/financialReportFiles.js';
 import { createTokenPair } from '../src/utils/jwt.js';
+import { environment } from '../src/config/environment.js';
 
 const user = {
   id: '42',
@@ -320,6 +321,19 @@ describe('API', () => {
     expect(response.headers['access-control-allow-methods']).toContain('POST');
   });
 
+  it('does not allow credentialed preflight requests from an unlisted origin', async () => {
+    const { app } = createTestApp();
+    const response = await request(app)
+      .options('/api/v1/auth/refresh-token')
+      .set('Origin', 'https://untrusted.example')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type');
+
+    expect(response.status).toBe(403);
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
+    expect(response.headers['access-control-allow-credentials']).toBeUndefined();
+  });
+
   it('registers users with a standardized response and never leaks password hashes', async () => {
     const { app, auth } = createTestApp();
     const response = await request(app)
@@ -340,9 +354,26 @@ describe('API', () => {
     expect(response.body.data.user.password).toBeUndefined();
     expect(response.body.data.refreshToken).toBeUndefined();
     expect(response.headers['set-cookie'][0]).toContain('HttpOnly');
-    expect(response.headers['set-cookie'][0]).toContain('SameSite=Strict');
+    expect(response.headers['set-cookie'][0]).toContain(
+      `SameSite=${environment.refreshCookie.sameSite[0].toUpperCase()}${environment.refreshCookie.sameSite.slice(1)}`,
+    );
     expect(response.headers['set-cookie'][0]).toContain('Path=/api/v1/auth');
+    expect(response.headers['set-cookie'][0]).toContain('Max-Age=604800');
+    expect(response.headers['set-cookie'][0]).not.toContain('Domain=');
     expect(auth.register).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets the refresh cookie on login without returning it in JSON', async () => {
+    const { app } = createTestApp();
+    const response = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: user.email, password: 'Strong!Password123' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.refreshToken).toBeUndefined();
+    expect(response.headers['set-cookie'][0]).toContain('svmm_refresh=login-refresh');
+    expect(response.headers['set-cookie'][0]).toContain('HttpOnly');
+    expect(response.headers['set-cookie'][0]).toContain('Path=/api/v1/auth');
   });
 
   it('rotates a refresh token from a trusted-origin HttpOnly cookie', async () => {
@@ -372,6 +403,21 @@ describe('API', () => {
     expect(auth.refresh).not.toHaveBeenCalled();
   });
 
+  it('passes a missing refresh cookie to the service for a safe 401 response', async () => {
+    const refresh = jest.fn().mockRejectedValue(
+      new ApiError(401, 'Invalid or expired refresh token'),
+    );
+    const { app } = createTestApp({ authOverrides: { refresh } });
+    const response = await request(app)
+      .post('/api/v1/auth/refresh-token')
+      .set('Origin', 'http://localhost:3000')
+      .send({});
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe('Invalid or expired refresh token');
+    expect(refresh).toHaveBeenCalledWith(undefined);
+  });
+
   it('revokes the refresh cookie on logout', async () => {
     const { app, auth } = createTestApp();
     const response = await request(app)
@@ -384,6 +430,10 @@ describe('API', () => {
     expect(auth.logout).toHaveBeenCalledWith('old-refresh');
     expect(response.headers['set-cookie'][0]).toContain('svmm_refresh=;');
     expect(response.headers['set-cookie'][0]).toContain('HttpOnly');
+    expect(response.headers['set-cookie'][0]).toContain('Path=/api/v1/auth');
+    expect(response.headers['set-cookie'][0]).toContain(
+      `SameSite=${environment.refreshCookie.sameSite[0].toUpperCase()}${environment.refreshCookie.sameSite.slice(1)}`,
+    );
   });
 
   it('keeps password-recovery endpoints unavailable', async () => {

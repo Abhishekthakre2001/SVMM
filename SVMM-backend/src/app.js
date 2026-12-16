@@ -78,7 +78,7 @@ export function createApp({
   databasePool = pool,
 } = {}) {
   const app = express();
-  app.set('trust proxy', 1);
+  app.set('trust proxy', environment.trustProxyHops);
   const authenticate = createAuthMiddleware({ users: userModel, pool: databasePool });
   const dependencies = {
     authenticate,

@@ -102,17 +102,22 @@ export async function login(
 }
 
 export function refreshSession(): Promise<AuthSession> {
-  if (!refreshRequest) {
-    refreshRequest = request<AuthSession>("/auth/refresh-token", {
-      method: "POST",
-    })
-      .then((response) => requireSession(response.data))
-      .finally(() => {
-        refreshRequest = null;
-      });
-  }
+  if (refreshRequest) return refreshRequest;
 
-  return refreshRequest;
+  const refresh = () =>
+    request<AuthSession>("/auth/refresh-token", { method: "POST" })
+      .then((response) => requireSession(response.data));
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+  const pendingRequest = (locks
+    ? locks.request<Promise<AuthSession>>("svmm-auth-refresh", refresh)
+      .then((session) => session)
+    : refresh())
+    .finally(() => {
+      refreshRequest = null;
+    });
+
+  refreshRequest = pendingRequest;
+  return pendingRequest;
 }
 
 export async function logout(): Promise<void> {

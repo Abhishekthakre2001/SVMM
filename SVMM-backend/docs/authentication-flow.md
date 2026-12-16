@@ -28,7 +28,7 @@ sequenceDiagram
 
 ### Steps
 
-1. **Register or login.** `POST /api/v1/auth/register` and `POST /api/v1/auth/login` return `{ user, accessToken }`. They set `svmm_refresh` as a host-only HttpOnly cookie. The cookie has `Path=/api/v1/auth`, `SameSite=Strict`, and `Secure` in production.
+1. **Register or login.** `POST /api/v1/auth/register` and `POST /api/v1/auth/login` return `{ user, accessToken }`. They set `svmm_refresh` as a host-only HttpOnly cookie. The cookie has `Path=/api/v1/auth`, `SameSite=Lax` outside production, and `SameSite=None; Secure` in production for cross-site deployments. Its `Max-Age` matches `JWT_REFRESH_EXPIRES_IN`; no `Domain` attribute is set.
 2. **Call protected APIs.** Keep the short-lived access token in frontend memory and send `Authorization: Bearer <accessToken>`. Do not put bearer or refresh tokens in logs or URLs.
 3. **Refresh an expired access token.** Call `POST /api/v1/auth/refresh-token` with browser credentials enabled. The server verifies the refresh JWT and its stored SHA-256 hash, then rotates it in one transaction. The new access token is returned in JSON and the replacement refresh token is set in the HttpOnly cookie.
 4. **Handle refresh replay.** Reuse of a previously rotated refresh token revokes all active tokens in that token family. The browser must sign in again.
@@ -46,7 +46,13 @@ await fetch('http://localhost:5000/api/v1/auth/login', {
 });
 ```
 
-Use the same `credentials: 'include'` option on refresh/logout. Configure `CORS_ORIGINS` with the exact frontend origin. Refresh/logout reject missing or untrusted `Origin` headers. The API uses `SameSite=Strict`; deploy the frontend and API on the same site. Browser clients should keep the access token in memory and obtain a new one via refresh after a page reload.
+Use the same `credentials: 'include'` option on refresh/logout. Configure `CORS_ORIGINS` with each exact production frontend origin, including scheme and port. Production does not assume a frontend hostname and startup fails if the allowlist is missing. Refresh/logout reject missing or untrusted `Origin` headers. CORS is installed before routes, so allowed `OPTIONS` preflights are handled before authentication middleware. Browser clients should keep the access token in memory and obtain a new one via refresh after a page reload.
+
+For production, configure `TRUST_PROXY_HOPS` to the actual, verified number of proxy hops in front of Express. Do not select a value by guess: the repository does not contain the live ingress/load-balancer topology. Ensure the edge proxy overwrites or sanitizes `X-Forwarded-For`; Express uses only the configured hop count for client IP resolution and rate limiting. Production startup requires this setting.
+
+Concurrent page initialization in one tab shares a refresh promise. Browsers supporting the Web Locks API also serialize refreshes across tabs so a tab that waits sends the rotated cookie rather than replaying the old one. If cross-site third-party cookies are blocked by a browser, `SameSite=None; Secure` cannot override that policy; deploy same-site or through a same-origin backend-for-frontend rather than exposing the refresh token to JavaScript.
+
+Refresh diagnostics log only whether the cookie was received, request origin/hostname, a reason code, whether a matching database row exists, and token/database expiry timestamps. Token values and hashes are never logged.
 
 ## Active auth endpoints
 
