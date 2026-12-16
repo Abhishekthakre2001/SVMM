@@ -79,6 +79,7 @@ export function createAuthService({
     },
 
     async refresh(token) {
+      console.log('refresh token:', token);
       let payload;
       try {
         payload = verifyRefreshToken(token);
