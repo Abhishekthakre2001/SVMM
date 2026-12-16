@@ -33,7 +33,7 @@ const cards: {
   href: string;
   icon: LucideIcon;
 }[] = [
-  { key: "users", title: "User accounts", href: "/admin/users", icon: UsersRound },
+  // { key: "users", title: "User accounts", href: "/admin/users", icon: UsersRound },
   { key: "departments", title: "Departments", href: "/admin/departments", icon: Building2 },
   { key: "doctors", title: "Doctors", href: "/admin/doctors", icon: Stethoscope },
   { key: "highlights", title: "Homepage highlights", href: "/admin/highlights", icon: Sparkles },
