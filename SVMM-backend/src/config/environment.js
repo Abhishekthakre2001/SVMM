@@ -106,7 +106,7 @@ export const environment = Object.freeze({
   refreshCookie: {
     name: 'svmm_refresh',
     path: '/api/v1/auth',
-    sameSite: 'strict',
+    sameSite: 'none',
     secure: nodeEnv === 'production',
     httpOnly: true,
     maxAge: (() => {
