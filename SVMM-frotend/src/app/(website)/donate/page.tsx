@@ -46,7 +46,7 @@ type CheckoutOptions = {
 };
 
 type RazorpayCheckout = {
-  new (options: CheckoutOptions): {
+  new(options: CheckoutOptions): {
     open: () => void;
     close: () => void;
     on: (event: "payment.failed", callback: () => void) => void;
@@ -320,9 +320,55 @@ export default function Donate() {
     >
       <main className="bg-white text-slate-700">
 
+        {/* FINAL CTA */}
+        <section className="px-6 py-2 text-center md:py-20">
+          <div className="mx-auto max-w-3xl">
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-[#D9580A]">
+              <HandHeart size={30} />
+            </div>
+
+            <h2 className="font-[Fraunces] text-3xl font-semibold text-[#101D5C] md:text-4xl">
+              Be the Reason Someone Gets Care
+            </h2>
+
+            <p className="mt-5 leading-8 text-slate-600">
+              SVMM is a registered charitable trust and, as stated by the
+              organisation, does not receive government funding. Your support
+              helps sustain its mission of providing affordable healthcare
+              to those who need it most.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDonationError("");
+                setLocationError("");
+                setStatesLoading(true);
+                setDistrictsLoading(false);
+                setDonationStates([]);
+                setDonationDistricts([]);
+                setSelectedStateId("");
+                setDonationFormOpen(true);
+              }}
+              className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#D9580A] px-7 py-3.5 font-semibold text-white transition hover:bg-orange-700"
+            >
+              Donate Online
+              <ArrowRight size={18} />
+            </button>
+            {donationSuccess && (
+              <p role="status" className="mt-5 text-sm font-medium text-green-700">
+                {donationSuccess}
+              </p>
+            )}
+
+            <p className="mt-6 font-[Fraunces] text-lg italic text-[#101D5C]">
+              “Serve Poor as God”
+            </p>
+          </div>
+        </section>
 
         {/* ABOUT DONATION */}
-        <section className="mx-auto max-w-7xl px-6 py-16 md:px-10 md:py-20">
+        <section className="mx-auto max-w-7xl px-6 py-2 md:px-10 md:py-20">
           <div className="grid items-center gap-12 md:grid-cols-2">
             <div>
               <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-[#D9580A]">
@@ -564,52 +610,7 @@ export default function Donate() {
           </div>
         </section>
 
-        {/* FINAL CTA */}
-        <section className="px-6 py-16 text-center md:py-20">
-          <div className="mx-auto max-w-3xl">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-[#D9580A]">
-              <HandHeart size={30} />
-            </div>
 
-            <h2 className="font-[Fraunces] text-3xl font-semibold text-[#101D5C] md:text-4xl">
-              Be the Reason Someone Gets Care
-            </h2>
-
-            <p className="mt-5 leading-8 text-slate-600">
-              SVMM is a registered charitable trust and, as stated by the
-              organisation, does not receive government funding. Your support
-              helps sustain its mission of providing affordable healthcare
-              to those who need it most.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                setDonationError("");
-                setLocationError("");
-                setStatesLoading(true);
-                setDistrictsLoading(false);
-                setDonationStates([]);
-                setDonationDistricts([]);
-                setSelectedStateId("");
-                setDonationFormOpen(true);
-              }}
-              className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#D9580A] px-7 py-3.5 font-semibold text-white transition hover:bg-orange-700"
-            >
-              Donate Online
-              <ArrowRight size={18} />
-            </button>
-            {donationSuccess && (
-              <p role="status" className="mt-5 text-sm font-medium text-green-700">
-                {donationSuccess}
-              </p>
-            )}
-
-            <p className="mt-6 font-[Fraunces] text-lg italic text-[#101D5C]">
-              “Serve Poor as God”
-            </p>
-          </div>
-        </section>
         {donationFormOpen && (
           <div
             className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4"

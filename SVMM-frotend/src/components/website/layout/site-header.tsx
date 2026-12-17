@@ -4,6 +4,7 @@ import { Fraunces, Noto_Serif_Devanagari } from "next/font/google";
 import { ArrowUpRight, Phone, Siren } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { SiteNavigation } from "@/components/website/navigation/site-navigation";
+
 /*
   Palette (from the Swami Vivekanand Medical Mission logo)
   saffron #F57C1F   deep saffron #D9580A   petal tint #FFEEDD
@@ -27,8 +28,8 @@ export function SiteHeader() {
             className={`${devanagari.className} hidden items-center gap-2 text-sm text-[#FFB066] sm:flex`}
           >
             <span aria-hidden="true" className="size-1.5 rotate-45 bg-[#F57C1F]" />
-           SWAMI VIVEKANAND MEDICAL MISSION HOSPITAL
-MULTISPECIALITY, SURGICAL, CRITICAL CARE.
+            SWAMI VIVEKANAND MEDICAL MISSION HOSPITAL
+            MULTISPECIALITY, SURGICAL, CRITICAL CARE.
           </p>
 
           <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end sm:gap-5">
@@ -58,7 +59,15 @@ MULTISPECIALITY, SURGICAL, CRITICAL CARE.
                 Contact &amp; directions <ArrowUpRight size={13} />
               </Link>
             )}
+            <Link
+              href="/donate"
+              className="ml-auto inline-flex items-center gap-2 rounded-md bg-[#F57C1F] px-4 py-1 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#e66d12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F57C1F]"
+            >
+              Donate Online <ArrowUpRight size={15} />
+            </Link>
           </div>
+
+
         </div>
         {/* Saffron thread under the utility bar */}
         <div
@@ -95,7 +104,7 @@ MULTISPECIALITY, SURGICAL, CRITICAL CARE.
             <span
               className={`${display.className} line-clamp-2 max-w-[15rem] text-[17px] font-semibold leading-tight tracking-tight text-[#101D5C] sm:text-lg`}
             >
-              Swami Vivekanand <br/>Medical Mission
+              Swami Vivekanand <br />Medical Mission
             </span>
           </Link>
           <SiteNavigation />
