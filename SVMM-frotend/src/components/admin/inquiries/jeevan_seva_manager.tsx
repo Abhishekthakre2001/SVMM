@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Save, Search } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
+import { formatDisplayDate } from "@/utils/date";
 import { AdminModal } from "@/components/admin/common/modal";
 import {
   AdminDataTable,
@@ -171,7 +172,7 @@ export function JivBhaveJeevanSevaManager() {
           className="whitespace-nowrap text-xs text-muted"
           dateTime={inquiry.created_at}
         >
-          {new Date(inquiry.created_at).toLocaleString()}
+          {formatDisplayDate(inquiry.created_at)}
         </time>
       ),
     },
@@ -319,6 +320,7 @@ export function JivBhaveJeevanSevaManager() {
         columns={columns}
         rows={registrations}
         rowKey={(inquiry) => String(inquiry.id)}
+        rowNumberStart={(page - 1) * pageSize + 1}
         loading={loading}
         loadingMessage="Loading registrations..."
         emptyTitle="No registrations found"

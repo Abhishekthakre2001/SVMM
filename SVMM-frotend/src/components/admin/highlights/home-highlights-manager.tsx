@@ -333,6 +333,7 @@ export function HomeHighlightsManager() {
         columns={columns}
         rows={highlights}
         rowKey={(highlight) => String(highlight.id)}
+        rowNumberStart={(page - 1) * pageSize + 1}
         loading={loading}
         loadingMessage="Loading homepage highlights..."
         emptyTitle="No homepage highlights found"

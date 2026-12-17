@@ -9,6 +9,11 @@ const donor = {
   email: 'jamie@example.com',
   mobile: '9876543210',
   pan: 'ABCDE1234F',
+  dateOfBirth: '1990-04-12',
+  stateId: '1',
+  districtId: '2',
+  street: '12 Park Street',
+  pinCode: '440001',
   purpose: 'Patient care',
   amount: 125,
 };
@@ -59,6 +64,12 @@ function orderIntent(overrides = {}) {
     email: donor.email,
     mobile: donor.mobile,
     pan: donor.pan,
+    date_of_birth: donor.dateOfBirth,
+    country_id: 1,
+    state_id: donor.stateId,
+    district_id: donor.districtId,
+    street: donor.street,
+    pin_code: donor.pinCode,
     purpose: donor.purpose,
     amount_paise: 12500,
     currency: 'INR',
@@ -84,6 +95,7 @@ function createOrderFixture({
   ordersAll = jest.fn().mockResolvedValue({ items: [] }),
 } = {}) {
   const model = {
+    isValidLocation: jest.fn().mockResolvedValue(true),
     createIntent: jest.fn().mockImplementation(async (_pool, fields) => {
       if (createIntentError) throw createIntentError;
       return {
@@ -105,9 +117,13 @@ function createOrderFixture({
     orders: { create: ordersCreate, all: ordersAll },
     payments: { fetch: jest.fn() },
   };
+  const receiptSender = jest.fn().mockResolvedValue(undefined);
+  const organizerNotifier = jest.fn().mockResolvedValue(undefined);
   return {
     model,
     gateway,
+    receiptSender,
+    organizerNotifier,
     service: createDonationService({
       pool: {},
       model,
@@ -115,6 +131,8 @@ function createOrderFixture({
       keyId: 'rzp_test_public',
       keySecret,
       webhookSecret,
+      receiptSender,
+      organizerNotifier,
     }),
   };
 }
@@ -131,6 +149,7 @@ function createPaymentFixture({
 } = {}) {
   const model = {
     findById: jest.fn().mockResolvedValue(record),
+    findByIdWithLocation: jest.fn().mockResolvedValue(record),
     findByOrderId: jest.fn().mockResolvedValue(record),
     confirmCapturedPayment: jest.fn().mockResolvedValue(confirmation),
     confirmCapturedPaymentInTransaction: jest.fn().mockResolvedValue(confirmation),
@@ -144,9 +163,13 @@ function createPaymentFixture({
     orders: { create: jest.fn(), all: jest.fn() },
     payments: { fetch: jest.fn().mockResolvedValue(payment) },
   };
+  const receiptSender = jest.fn().mockResolvedValue(undefined);
+  const organizerNotifier = jest.fn().mockResolvedValue(undefined);
   return {
     model,
     gateway,
+    receiptSender,
+    organizerNotifier,
     service: createDonationService({
       pool: {},
       model,
@@ -154,6 +177,8 @@ function createPaymentFixture({
       keyId: 'rzp_test_public',
       keySecret,
       webhookSecret,
+      receiptSender,
+      organizerNotifier,
     }),
   };
 }
@@ -196,6 +221,22 @@ describe('donation service order creation', () => {
 
     await expect(service.createOrder(donor)).rejects.toBe(databaseError);
     expect(gateway.orders.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a district that does not belong to an Indian state before creating an order', async () => {
+    const { service, model, gateway } = createOrderFixture();
+    model.isValidLocation.mockResolvedValue(false);
+
+    await expect(service.createOrder(donor))
+      .rejects.toMatchObject({ statusCode: 422 });
+
+    expect(model.createIntent).not.toHaveBeenCalled();
+    expect(gateway.orders.create).not.toHaveBeenCalled();
+    expect(model.isValidLocation).toHaveBeenCalledWith({}, {
+      stateId: donor.stateId,
+      districtId: donor.districtId,
+      countryId: 1,
+    });
   });
 
   it('does not return an order when attaching it to the intent fails', async () => {
@@ -245,6 +286,39 @@ describe('donation service order creation', () => {
 });
 
 describe('donation service payment confirmation', () => {
+  it('emails the donor and organizer the saved donor details after payment confirmation', async () => {
+    const savedDonation = donation({
+      donor_name: donor.name,
+      email: donor.email,
+      date_of_birth: donor.dateOfBirth,
+      country_id: 1,
+      state_name: 'Maharashtra',
+      district_name: 'Nagpur',
+      street: donor.street,
+      pin_code: donor.pinCode,
+    });
+    const { service, receiptSender, organizerNotifier } = createPaymentFixture({
+      record: savedDonation,
+    });
+
+    await service.confirmCapturedPayment({
+      orderId: 'order_123',
+      paymentId: 'pay_123',
+    });
+
+    expect(receiptSender).toHaveBeenCalledWith(expect.objectContaining({
+      date_of_birth: donor.dateOfBirth,
+      district_name: 'Nagpur',
+      street: donor.street,
+      pin_code: donor.pinCode,
+    }));
+    expect(organizerNotifier).toHaveBeenCalledWith(expect.objectContaining({
+      email: donor.email,
+      payment_status: 'PAID',
+      razorpay_payment_id: 'pay_123',
+    }));
+  });
+
   it('verifies checkout signature and authoritative captured payment details', async () => {
     const { service, gateway, model } = createPaymentFixture();
 
@@ -433,6 +507,7 @@ describe('donation service webhook processing', () => {
     let queue = Promise.resolve();
     const model = {
       findById: jest.fn().mockResolvedValue(donation()),
+      findByIdWithLocation: jest.fn().mockResolvedValue(donation()),
       findByOrderId: jest.fn().mockResolvedValue(donation()),
       confirmCapturedPayment: jest.fn(async (_pool, { paymentId }) => {
         const previous = queue;
@@ -474,6 +549,8 @@ describe('donation service webhook processing', () => {
       keyId: 'rzp_test_public',
       keySecret,
       webhookSecret,
+      receiptSender: jest.fn().mockResolvedValue(undefined),
+      organizerNotifier: jest.fn().mockResolvedValue(undefined),
     });
 
     const checkout = service.verifyPayment({

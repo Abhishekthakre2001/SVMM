@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
+import { formatDisplayDate } from "@/utils/date";
 import { AdminModal } from "@/components/admin/common/modal";
 import {
   AdminDataTable,
@@ -248,7 +249,7 @@ export function NewsEventManager({ kind }: { kind: ContentKind }) {
       header: "Date",
       cell: (item) => (
         <time dateTime={item.date} className="inline-flex items-center gap-1.5 text-xs text-muted">
-          <CalendarDays size={13} /> {new Date(`${item.date.slice(0, 10)}T00:00:00`).toLocaleDateString()}
+          <CalendarDays size={13} /> {formatDisplayDate(item.date)}
         </time>
       ),
     },
@@ -301,6 +302,7 @@ export function NewsEventManager({ kind }: { kind: ContentKind }) {
         columns={columns}
         rows={items}
         rowKey={(item) => String(item.id)}
+        rowNumberStart={(page - 1) * pageSize + 1}
         loading={loading}
         loadingMessage={`Loading ${label.toLowerCase()}...`}
         emptyTitle={`No ${label.toLowerCase()} found`}

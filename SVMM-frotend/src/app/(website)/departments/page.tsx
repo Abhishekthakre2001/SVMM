@@ -657,7 +657,7 @@ export default function DepartmentsSpeciality() {
                                   alt={doctor.name}
                                   fill
                                   sizes="(max-width: 640px) 100vw, 160px"
-                                  className="object-cover object-top transition duration-500 group-hover:scale-105"
+                                  className="object-contain object-top transition duration-500 group-hover:scale-105"
                                   unoptimized
                                 />
                               ) : (

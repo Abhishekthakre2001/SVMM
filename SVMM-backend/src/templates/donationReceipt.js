@@ -1,3 +1,5 @@
+import { formatDisplayDate } from '../utils/date.js';
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -27,11 +29,7 @@ export function donationReceiptTemplate(donation) {
     style: 'currency',
     currency: currency || 'INR',
   }).format(Number(amount));
-  const transactionDate = new Date(created_at).toLocaleString('en-IN', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-    timeZone: 'Asia/Kolkata',
-  });
+  const transactionDate = formatDisplayDate(created_at);
   const details = [
     ['Receipt number', `DON-${id}`],
     ['Donor name', donor_name],

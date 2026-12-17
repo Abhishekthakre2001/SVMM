@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
+import { formatDisplayDate } from "@/utils/date";
 import { AdminModal } from "@/components/admin/common/modal";
 import {
   AdminDataTable,
@@ -200,7 +201,7 @@ export function FinancialReportsManager({
       header: "Created",
       cell: (report) => (
         <time dateTime={report.created_at} className="text-xs text-muted">
-          {new Date(report.created_at).toLocaleDateString()}
+          {formatDisplayDate(report.created_at)}
         </time>
       ),
     },
@@ -261,6 +262,7 @@ export function FinancialReportsManager({
         columns={columns}
         rows={reports}
         rowKey={(report) => String(report.id)}
+        rowNumberStart={(page - 1) * pageSize + 1}
         loading={loading}
         loadingMessage={`Loading ${reportLabel}s...`}
         emptyTitle={`No ${reportLabel}s found`}

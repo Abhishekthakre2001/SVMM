@@ -12,11 +12,23 @@ export const createDonationOrderValidator = [
     .withMessage('Mobile number must be a valid 10-digit Indian number'),
   body('pan').isString().trim().toUpperCase().matches(/^[A-Z]{5}\d{4}[A-Z]$/)
     .withMessage('PAN must be a valid 10-character Indian PAN'),
+  body('dateOfBirth').isISO8601({ strict: true, strictSeparator: true })
+    .withMessage('A valid date of birth is required'),
+  body('stateId').isInt({ min: 1 }).withMessage('A valid state is required'),
+  body('districtId').isInt({ min: 1 }).withMessage('A valid district is required'),
+  body('street').isString().trim().isLength({ min: 2, max: 255 })
+    .withMessage('Street address must be between 2 and 255 characters'),
+  body('pinCode').isString().trim().matches(/^[1-9]\d{5}$/)
+    .withMessage('PIN code must be a valid 6-digit Indian PIN code'),
   body('purpose').isString().trim().isLength({ min: 3, max: 250 })
     .withMessage('Donation purpose must be between 3 and 250 characters'),
   body('amount')
     .isFloat({ min: 1, max: 10000000, decimal_digits: '0,2' })
     .withMessage('Amount must be between ₹1 and ₹1,00,00,000'),
+];
+
+export const listDonationDistrictsValidator = [
+  query('stateId').isInt({ min: 1 }).withMessage('A valid state ID is required'),
 ];
 
 export const verifyDonationPaymentValidator = [

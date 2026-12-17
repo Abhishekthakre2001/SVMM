@@ -84,6 +84,76 @@ function createPaymentDatabase() {
 }
 
 describe('donation model transaction behavior', () => {
+  it('stores the India country ID and donor address with the pending intent', async () => {
+    const database = {
+      execute: jest.fn().mockResolvedValue([{ insertId: 29 }]),
+    };
+    const model = createDonationModel();
+    const intent = {
+      name: 'Jamie Lee',
+      email: 'jamie@example.com',
+      mobile: '9876543210',
+      pan: 'ABCDE1234F',
+      dateOfBirth: '1990-04-12',
+      stateId: '1',
+      districtId: '2',
+      street: '12 Park Street',
+      pinCode: '440001',
+      purpose: 'Patient care',
+      amountPaise: 12500,
+      currency: 'INR',
+      receipt: 'svmm_test',
+      idempotencyKeyHash: null,
+    };
+
+    await model.createIntent(database, intent);
+
+    expect(database.execute).toHaveBeenCalledWith(
+      expect.stringContaining('date_of_birth, country_id, state_id'),
+      [
+        'Jamie Lee',
+        'jamie@example.com',
+        '9876543210',
+        'ABCDE1234F',
+        '1990-04-12',
+        1,
+        '1',
+        '2',
+        '12 Park Street',
+        '440001',
+        'Patient care',
+        12500,
+        'INR',
+        'svmm_test',
+        null,
+      ],
+    );
+  });
+
+  it('restricts state and district lookups to India and verifies their relationship', async () => {
+    const database = {
+      execute: jest.fn()
+        .mockResolvedValueOnce([[{ id: 1, name: 'Maharashtra' }]])
+        .mockResolvedValueOnce([[{ id: 2, name: 'Nagpur' }]])
+        .mockResolvedValueOnce([[{ id: 2 }]]),
+    };
+    const model = createDonationModel();
+
+    await expect(model.listStates(database)).resolves.toEqual([
+      { id: 1, name: 'Maharashtra' },
+    ]);
+    await expect(model.listDistricts(database, '1')).resolves.toEqual([
+      { id: 2, name: 'Nagpur' },
+    ]);
+    await expect(model.isValidLocation(database, {
+      stateId: '1',
+      districtId: '2',
+    })).resolves.toBe(true);
+    expect(database.execute).toHaveBeenNthCalledWith(1, expect.stringContaining('country_id = ?'), [1]);
+    expect(database.execute).toHaveBeenNthCalledWith(2, expect.stringContaining('s.country_id = ?'), ['1', 1]);
+    expect(database.execute).toHaveBeenNthCalledWith(3, expect.stringContaining('s.country_id = ?'), ['1', '2', 1]);
+  });
+
   it('loads donation details without relying on an unconfigured foundations table', async () => {
     const donation = { id: '18', email: 'donor@example.com' };
     const database = {

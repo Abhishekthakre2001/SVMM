@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
+import { formatDisplayDate } from "@/utils/date";
 import { AdminModal } from "@/components/admin/common/modal";
 import {
   AdminDataTable,
@@ -189,7 +190,7 @@ export function MagazinesManager() {
       header: "Created",
       cell: (magazine) => (
         <time dateTime={magazine.created_at} className="text-xs text-muted">
-          {new Date(magazine.created_at).toLocaleDateString()}
+          {formatDisplayDate(magazine.created_at)}
         </time>
       ),
     },
@@ -251,6 +252,7 @@ export function MagazinesManager() {
         columns={columns}
         rows={magazines}
         rowKey={(magazine) => String(magazine.id)}
+        rowNumberStart={(page - 1) * pageSize + 1}
         loading={loading}
         loadingMessage="Loading magazines..."
         emptyTitle="No magazines found"

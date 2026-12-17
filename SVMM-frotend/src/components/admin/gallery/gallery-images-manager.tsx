@@ -15,6 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
+import { formatDisplayDate } from "@/utils/date";
 import { AdminModal } from "@/components/admin/common/modal";
 import {
   AdminDataTable,
@@ -244,7 +245,7 @@ export function GalleryImagesManager() {
     {
       id: "updated",
       header: "Added",
-      cell: (image) => <time dateTime={image.created_at} className="text-xs text-muted">{new Date(image.created_at).toLocaleDateString()}</time>,
+      cell: (image) => <time dateTime={image.created_at} className="text-xs text-muted">{formatDisplayDate(image.created_at)}</time>,
     },
     {
       id: "actions",
@@ -332,6 +333,7 @@ export function GalleryImagesManager() {
           columns={columns}
           rows={images}
           rowKey={(image) => String(image.id)}
+          rowNumberStart={(page - 1) * pageSize + 1}
           loading={loading}
           loadingMessage="Loading gallery images..."
           emptyTitle="No gallery images found"
@@ -352,7 +354,7 @@ export function GalleryImagesManager() {
                     <div className="min-w-0">
                       <h3 className="truncate text-sm font-semibold text-foreground">{image.ititle}</h3>
                       <p className="mt-1 truncate text-xs text-muted">{image.category_name}</p>
-                      <time dateTime={image.created_at} className="mt-1 block text-[11px] text-muted">{new Date(image.created_at).toLocaleDateString()}</time>
+                      <time dateTime={image.created_at} className="mt-1 block text-[11px] text-muted">{formatDisplayDate(image.created_at)}</time>
                     </div>
                     <div className="flex shrink-0 gap-1">
                       <button type="button" onClick={() => openEditor(image)} aria-label={`Edit ${image.ititle}`} className="grid size-8 place-items-center rounded-lg border border-border text-muted hover:text-primary"><Pencil size={14} /></button>

@@ -6,7 +6,10 @@ import { logger } from '../config/logger.js';
 import { models } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { parsePagination } from '../utils/pagination.js';
-import { sendDonationReceipt } from './donationMail.service.js';
+import {
+  sendDonationOrganizerNotification,
+  sendDonationReceipt,
+} from './donationMail.service.js';
 
 const razorpayClient = environment.razorpay.keyId && environment.razorpay.keySecret
   ? new Razorpay({
@@ -30,10 +33,19 @@ function signatureMatches(secret, message, signature) {
 }
 
 function sameIntent(intent, fields, amountPaise) {
+  const dateOfBirth = intent.date_of_birth instanceof Date
+    ? intent.date_of_birth.toISOString().slice(0, 10)
+    : String(intent.date_of_birth ?? '').slice(0, 10);
   return intent.donor_name === fields.name
     && intent.email === fields.email
     && intent.mobile === fields.mobile
     && intent.pan === fields.pan
+    && dateOfBirth === fields.dateOfBirth
+    && Number(intent.country_id) === 1
+    && Number(intent.state_id) === Number(fields.stateId)
+    && Number(intent.district_id) === Number(fields.districtId)
+    && intent.street === fields.street
+    && intent.pin_code === fields.pinCode
     && intent.purpose === fields.purpose
     && Number(intent.amount_paise) === amountPaise
     && intent.currency === 'INR';
@@ -60,6 +72,8 @@ export function createDonationService({
   keyId = environment.razorpay.keyId,
   keySecret = environment.razorpay.keySecret,
   webhookSecret = environment.razorpay.webhookSecret,
+  receiptSender = sendDonationReceipt,
+  organizerNotifier = sendDonationOrganizerNotification,
 } = {}) {
   async function saveOrder(intent, order) {
     try {
@@ -178,22 +192,40 @@ export function createDonationService({
 
     if (result.status === 'paid') {
       try {
-        const donation = await model.findById(
+        const donation = await model.findByIdWithLocation(
           pool,
           result.donationId,
         );
 
         if (donation) {
-          console.log('Sending donation receipt email for donation ID:', donation.id);
-          await sendDonationReceipt({
+          const donationEmailData = {
             ...donation,
             amount: Number(donation.amount_paise) / 100,
             razorpay_payment_id: paymentId,
             payment_status: 'PAID',
-          });
+          };
+          try {
+            await receiptSender(donationEmailData);
+          } catch (error) {
+            logger.error('Donation receipt email failed', {
+              donationId: String(donation.id),
+              code: error.code,
+            });
+          }
+          try {
+            await organizerNotifier(donationEmailData);
+          } catch (error) {
+            logger.error('Donation organizer notification failed', {
+              donationId: String(donation.id),
+              code: error.code,
+            });
+          }
         }
       } catch (error) {
-        console.error('Donation receipt email failed:', error);
+        logger.error('Donation email details could not be loaded', {
+          donationId: String(result.donationId),
+          code: error.code,
+        });
       }
     }
 
@@ -210,6 +242,14 @@ export function createDonationService({
       const amountPaise = amountToPaise(fields.amount);
       if (!Number.isSafeInteger(amountPaise) || amountPaise < 100) {
         throw new ApiError(422, 'Donation amount is invalid');
+      }
+      const validLocation = await model.isValidLocation(pool, {
+        stateId: fields.stateId,
+        districtId: fields.districtId,
+        countryId: 1,
+      });
+      if (!validLocation) {
+        throw new ApiError(422, 'Selected state and district are invalid');
       }
       const idempotencyKeyHash = fields.idempotencyKey
         ? crypto.createHash('sha256').update(fields.idempotencyKey).digest('hex')
@@ -314,6 +354,14 @@ export function createDonationService({
         orderId: fields.razorpay_order_id,
         paymentId: fields.razorpay_payment_id,
       });
+    },
+
+    async listStates() {
+      return model.listStates(pool, 1);
+    },
+
+    async listDistricts(stateId) {
+      return model.listDistricts(pool, stateId, 1);
     },
 
     async confirmCapturedPayment(fields) {

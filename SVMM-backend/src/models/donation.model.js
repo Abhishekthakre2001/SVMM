@@ -2,13 +2,16 @@ import { pool as databasePool } from '../config/database.js';
 import { logger } from '../config/logger.js';
 
 const columns = `
-  id, donor_name, email, mobile, CONCAT('XXXXX', RIGHT(pan, 5)) AS pan,
-  purpose, amount_paise, currency, razorpay_order_id, razorpay_payment_id,
-  payment_status, created_at, updated_at
+  d.id, d.donor_name, d.email, d.mobile, d.pan, d.date_of_birth,
+  d.country_id, d.state_id, s.name AS state_name, d.district_id,
+  district.name AS district_name, d.street, d.pin_code,
+  d.purpose, d.amount_paise, d.currency, d.razorpay_order_id,
+  d.razorpay_payment_id, d.payment_status, d.created_at, d.updated_at
 `;
 
 const intentColumns = `
-  id, donor_name, email, mobile, pan, purpose, amount_paise, currency,
+  id, donor_name, email, mobile, pan, date_of_birth, country_id, state_id,
+  district_id, street, pin_code, purpose, amount_paise, currency,
   order_receipt, razorpay_order_id, razorpay_payment_id, payment_status,
   order_creation_status, idempotency_key_hash
 `;
@@ -80,14 +83,21 @@ export function createDonationModel() {
       try {
         const [result] = await database.execute(
           `INSERT INTO donations
-            (donor_name, email, mobile, pan, purpose, amount_paise, currency,
+            (donor_name, email, mobile, pan, date_of_birth, country_id, state_id,
+             district_id, street, pin_code, purpose, amount_paise, currency,
              order_receipt, idempotency_key_hash, order_creation_status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
           [
             intent.name,
             intent.email,
             intent.mobile,
             intent.pan,
+            intent.dateOfBirth,
+            1,
+            intent.stateId,
+            intent.districtId,
+            intent.street,
+            intent.pinCode,
             intent.purpose,
             intent.amountPaise,
             intent.currency,
@@ -170,6 +180,50 @@ export function createDonationModel() {
       return rows[0] ?? null;
     },
 
+    async findByIdWithLocation(database = databasePool, id) {
+      const [rows] = await database.execute(
+        `SELECT d.*, s.name AS state_name, district.name AS district_name
+         FROM donations d
+         LEFT JOIN states s ON s.id = d.state_id
+         LEFT JOIN districts district ON district.id = d.district_id
+         WHERE d.id = ? LIMIT 1`,
+        [id],
+      );
+      return rows[0] ?? null;
+    },
+
+    async listStates(database = databasePool, countryId = 1) {
+      const [rows] = await database.execute(
+        'SELECT id, name FROM states WHERE country_id = ? ORDER BY name',
+        [countryId],
+      );
+      return rows;
+    },
+
+    async listDistricts(database = databasePool, stateId, countryId = 1) {
+      const [rows] = await database.execute(
+        `SELECT district.id, district.name
+         FROM districts district
+         INNER JOIN states s ON s.id = district.state_id
+         WHERE district.state_id = ? AND s.country_id = ?
+         ORDER BY district.name`,
+        [stateId, countryId],
+      );
+      return rows;
+    },
+
+    async isValidLocation(database = databasePool, { stateId, districtId, countryId = 1 }) {
+      const [rows] = await database.execute(
+        `SELECT district.id
+         FROM districts district
+         INNER JOIN states s ON s.id = district.state_id
+         WHERE s.id = ? AND district.id = ? AND s.country_id = ?
+         LIMIT 1`,
+        [stateId, districtId, countryId],
+      );
+      return rows.length === 1;
+    },
+
     async findByOrderId(database = databasePool, orderId) {
       const [rows] = await database.execute(
         `SELECT id, amount_paise, currency, razorpay_order_id, razorpay_payment_id,
@@ -235,25 +289,29 @@ export function createDonationModel() {
       const conditions = [];
       const values = [];
       if (status) {
-        conditions.push('payment_status = ?');
+        conditions.push('d.payment_status = ?');
         values.push(status);
       }
       if (search) {
         conditions.push(`(
-          donor_name LIKE ? OR email LIKE ? OR mobile LIKE ? OR purpose LIKE ?
-          OR razorpay_order_id LIKE ? OR razorpay_payment_id LIKE ?
+          d.donor_name LIKE ? OR d.email LIKE ? OR d.mobile LIKE ? OR d.purpose LIKE ?
+          OR d.razorpay_order_id LIKE ? OR d.razorpay_payment_id LIKE ?
         )`);
         const pattern = `%${search}%`;
         values.push(pattern, pattern, pattern, pattern, pattern, pattern);
       }
       const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
       const [rows] = await database.execute(
-        `SELECT ${columns} FROM donations ${where}
-         ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+        `SELECT ${columns}
+         FROM donations d
+         LEFT JOIN states s ON s.id = d.state_id
+         LEFT JOIN districts district ON district.id = d.district_id
+         ${where}
+         ORDER BY d.created_at DESC, d.id DESC LIMIT ? OFFSET ?`,
         [...values, limit, offset],
       );
       const [countRows] = await database.execute(
-        `SELECT COUNT(*) AS total FROM donations ${where}`,
+        `SELECT COUNT(*) AS total FROM donations d ${where}`,
         values,
       );
       return { rows, total: Number(countRows[0].total) };

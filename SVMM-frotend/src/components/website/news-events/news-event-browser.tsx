@@ -10,18 +10,10 @@ import {
   listNews,
   type NewsEventItem,
 } from "@/services/news-events-api";
+import { formatDisplayDate } from "@/utils/date";
 
 type ContentKind = "news" | "events";
 const pageSize = 9;
-
-function formatDate(value: string) {
-  const date = new Date(`${value.slice(0, 10)}T00:00:00`);
-  return date.toLocaleDateString("en-IN", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
 
 export function NewsEventBrowser({ kind }: { kind: ContentKind }) {
   const isNews = kind === "news";
@@ -127,7 +119,7 @@ export function NewsEventBrowser({ kind }: { kind: ContentKind }) {
                 <div className="p-6">
                   <div className="mb-3 flex items-center gap-2 text-sm text-gray-500">
                     <CalendarDays size={16} className="text-[#D9580A]" />
-                    <time dateTime={item.date}>{formatDate(item.date)}</time>
+                    <time dateTime={item.date}>{formatDisplayDate(item.date)}</time>
                   </div>
                   <h3 className="mb-3 font-[Fraunces] text-xl font-bold leading-snug text-[#101D5C] transition-colors group-hover:text-[#D9580A]">
                     {item.title}
@@ -180,7 +172,7 @@ export function NewsEventBrowser({ kind }: { kind: ContentKind }) {
             {selected.images.length > 0 && (
               <>
                 <div className="group relative h-64 overflow-hidden bg-gray-100 sm:h-96">
-                  <Image src={getContentFileUrl(selected.images[activeImage])} alt={selected.title} fill unoptimized className="object-cover" />
+                  <Image src={getContentFileUrl(selected.images[activeImage])} alt={selected.title} fill unoptimized className="object-contain" />
                   {selected.images.length > 1 && (
                     <>
                       <button type="button" onClick={() => changeImage(-1)} aria-label="Previous image" className="absolute left-4 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#101D5C] shadow hover:bg-[#D9580A] hover:text-white">
@@ -199,7 +191,7 @@ export function NewsEventBrowser({ kind }: { kind: ContentKind }) {
                   <div className="flex gap-2 overflow-x-auto border-b border-gray-100 p-4">
                     {selected.images.map((image, index) => (
                       <button key={image} type="button" onClick={() => setActiveImage(index)} aria-label={`Show image ${index + 1}`} className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-md border-2 ${activeImage === index ? "border-[#D9580A]" : "border-transparent"}`}>
-                        <Image src={getContentFileUrl(image)} alt="" fill unoptimized className="object-cover" />
+                        <Image src={getContentFileUrl(image)} alt="" fill unoptimized className="object-contain" />
                       </button>
                     ))}
                   </div>
@@ -209,7 +201,7 @@ export function NewsEventBrowser({ kind }: { kind: ContentKind }) {
             <div className="p-6 sm:p-8">
               <div className="mb-4 flex items-center gap-2 text-sm text-gray-500">
                 <CalendarDays size={17} className="text-[#D9580A]" />
-                <time dateTime={selected.date}>{formatDate(selected.date)}</time>
+                <time dateTime={selected.date}>{formatDisplayDate(selected.date)}</time>
               </div>
               <h2 className="mb-5 font-[Fraunces] text-2xl font-bold leading-snug text-[#101D5C] sm:text-3xl">{selected.title}</h2>
               <p className="whitespace-pre-line text-base leading-8 text-gray-600">{selected.description}</p>

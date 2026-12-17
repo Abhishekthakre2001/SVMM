@@ -24,7 +24,7 @@ export function createDepartmentModel() {
       const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
       const [rows] = await connection.execute(
         `SELECT ${departmentColumns} FROM departments ${where}
-         ORDER BY id ASC LIMIT ? OFFSET ?`,
+         ORDER BY department ASC, id ASC LIMIT ? OFFSET ?`,
         [...values, limit, offset],
       );
       const [countRows] = await connection.execute(
@@ -37,7 +37,7 @@ export function createDepartmentModel() {
     async listActive(connection, { limit, offset }) {
       const [rows] = await connection.execute(
         `SELECT ${departmentColumns} FROM departments WHERE is_active = 1
-         ORDER BY id ASC LIMIT ? OFFSET ?`,
+         ORDER BY department ASC, id ASC LIMIT ? OFFSET ?`,
         [limit, offset],
       );
       const [countRows] = await connection.execute(

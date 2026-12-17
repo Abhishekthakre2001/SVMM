@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
+import { formatDisplayDate } from "@/utils/date";
 import { AdminModal } from "@/components/admin/common/modal";
 import {
   AdminDataTable,
@@ -128,7 +129,7 @@ export function GalleryCategoriesManager() {
       header: "Created",
       cell: (category) => (
         <time dateTime={category.created_at} className="text-xs text-muted">
-          {new Date(category.created_at).toLocaleDateString()}
+          {formatDisplayDate(category.created_at)}
         </time>
       ),
     },
@@ -137,7 +138,7 @@ export function GalleryCategoriesManager() {
       header: "Last updated",
       cell: (category) => (
         <time dateTime={category.updated_at} className="text-xs text-muted">
-          {new Date(category.updated_at).toLocaleDateString()}
+          {formatDisplayDate(category.updated_at)}
         </time>
       ),
     },
@@ -200,6 +201,7 @@ export function GalleryCategoriesManager() {
         columns={columns}
         rows={categories}
         rowKey={(category) => String(category.id)}
+        rowNumberStart={(page - 1) * pageSize + 1}
         loading={loading}
         loadingMessage="Loading gallery categories..."
         emptyTitle="No gallery categories found"

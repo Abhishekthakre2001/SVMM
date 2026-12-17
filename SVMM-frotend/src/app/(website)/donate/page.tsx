@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Heart,
   HandHeart,
@@ -20,7 +20,10 @@ import {
 import { InnerPage } from "@/components/website/sections/inner-page";
 import {
   createDonationOrder,
+  listDonationDistricts,
+  listDonationStates,
   verifyDonationPayment,
+  type DonationLocation,
 } from "@/services/donation-api";
 
 type CheckoutSuccess = {
@@ -159,6 +162,56 @@ export default function Donate() {
   const [donationSubmitting, setDonationSubmitting] = useState(false);
   const [donationError, setDonationError] = useState("");
   const [donationSuccess, setDonationSuccess] = useState("");
+  const [donationStates, setDonationStates] = useState<DonationLocation[]>([]);
+  const [donationDistricts, setDonationDistricts] = useState<DonationLocation[]>([]);
+  const [selectedStateId, setSelectedStateId] = useState("");
+  const [statesLoading, setStatesLoading] = useState(false);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
+  const [locationError, setLocationError] = useState("");
+
+  useEffect(() => {
+    if (!donationFormOpen) return;
+    let active = true;
+    listDonationStates()
+      .then((states) => {
+        if (active) setDonationStates(states);
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setLocationError(
+          cause instanceof Error ? cause.message : "Unable to load Indian states.",
+        );
+      })
+      .finally(() => {
+        if (active) setStatesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [donationFormOpen]);
+
+  useEffect(() => {
+    if (!donationFormOpen || !selectedStateId) {
+      return;
+    }
+    let active = true;
+    listDonationDistricts(selectedStateId)
+      .then((districts) => {
+        if (active) setDonationDistricts(districts);
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setLocationError(
+          cause instanceof Error ? cause.message : "Unable to load districts.",
+        );
+      })
+      .finally(() => {
+        if (active) setDistrictsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [donationFormOpen, selectedStateId]);
 
   const handleDonationSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -169,6 +222,11 @@ export default function Donate() {
       email: String(formData.get("email") ?? "").trim(),
       mobile: String(formData.get("mobile") ?? "").trim(),
       pan: String(formData.get("pan") ?? "").trim().toUpperCase(),
+      dateOfBirth: String(formData.get("dateOfBirth") ?? ""),
+      stateId: String(formData.get("stateId") ?? ""),
+      districtId: String(formData.get("districtId") ?? ""),
+      street: String(formData.get("street") ?? "").trim(),
+      pinCode: String(formData.get("pinCode") ?? "").trim(),
       purpose: String(formData.get("purpose") ?? "").trim(),
       amount: Number(formData.get("amount")),
     };
@@ -528,6 +586,12 @@ export default function Donate() {
               type="button"
               onClick={() => {
                 setDonationError("");
+                setLocationError("");
+                setStatesLoading(true);
+                setDistrictsLoading(false);
+                setDonationStates([]);
+                setDonationDistricts([]);
+                setSelectedStateId("");
                 setDonationFormOpen(true);
               }}
               className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#D9580A] px-7 py-3.5 font-semibold text-white transition hover:bg-orange-700"
@@ -584,6 +648,7 @@ export default function Donate() {
                 </button>
               </div>
               <form onSubmit={handleDonationSubmit} className="space-y-4">
+                <input type="hidden" name="countryId" value="1" />
                 <label className="block text-sm font-medium text-slate-700">
                   Donor name
                   <input
@@ -636,6 +701,91 @@ export default function Donate() {
                   />
                 </label>
                 <label className="block text-sm font-medium text-slate-700">
+                  Date of birth
+                  <input
+                    required
+                    type="date"
+                    name="dateOfBirth"
+                    autoComplete="bday"
+                    max={new Date().toISOString().slice(0, 10)}
+                    className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 px-3 outline-none focus:border-[#D9580A]"
+                  />
+                </label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-medium text-slate-700">
+                    State
+                    <select
+                      required
+                      name="stateId"
+                      value={selectedStateId}
+                      disabled={statesLoading || donationStates.length === 0}
+                      onChange={(event) => {
+                        setSelectedStateId(event.target.value);
+                        setDonationDistricts([]);
+                        setDistrictsLoading(Boolean(event.target.value));
+                        setLocationError("");
+                      }}
+                      className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 outline-none focus:border-[#D9580A] disabled:bg-slate-100"
+                    >
+                      <option value="">
+                        {statesLoading ? "Loading states..." : "Select state"}
+                      </option>
+                      {donationStates.map((state) => (
+                        <option key={state.id} value={state.id}>
+                          {state.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-sm font-medium text-slate-700">
+                    District
+                    <select
+                      required
+                      name="districtId"
+                      disabled={!selectedStateId || districtsLoading || donationDistricts.length === 0}
+                      className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 outline-none focus:border-[#D9580A] disabled:bg-slate-100"
+                    >
+                      <option value="">
+                        {districtsLoading ? "Loading districts..." : "Select district"}
+                      </option>
+                      {donationDistricts.map((district) => (
+                        <option key={district.id} value={district.id}>
+                          {district.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                {locationError && (
+                  <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                    {locationError}
+                  </p>
+                )}
+                <label className="block text-sm font-medium text-slate-700">
+                  Street address
+                  <input
+                    required
+                    name="street"
+                    minLength={2}
+                    maxLength={255}
+                    autoComplete="street-address"
+                    className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 px-3 outline-none focus:border-[#D9580A]"
+                  />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  PIN code
+                  <input
+                    required
+                    name="pinCode"
+                    inputMode="numeric"
+                    pattern="[1-9][0-9]{5}"
+                    maxLength={6}
+                    autoComplete="postal-code"
+                    title="Enter a valid 6-digit Indian PIN code"
+                    className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 px-3 outline-none focus:border-[#D9580A]"
+                  />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
                   Donation purpose
                   <input
                     required
@@ -670,7 +820,7 @@ export default function Donate() {
                 </p>
                 <button
                   type="submit"
-                  disabled={donationSubmitting}
+                  disabled={donationSubmitting || statesLoading || districtsLoading}
                   className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#D9580A] px-5 font-semibold text-white transition hover:bg-orange-700 disabled:cursor-wait disabled:opacity-60"
                 >
                   {donationSubmitting ? "Connecting to Razorpay..." : "Continue to secure payment"}

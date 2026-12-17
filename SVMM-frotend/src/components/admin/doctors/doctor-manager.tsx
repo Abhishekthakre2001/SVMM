@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2, UserRound } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
+import { formatDisplayDate } from "@/utils/date";
 import { AdminModal } from "@/components/admin/common/modal";
 import {
   AdminDataTable,
@@ -271,7 +272,7 @@ export function DoctorManager() {
     {
       id: "created",
       header: "Created",
-      cell: (doctor) => <time dateTime={doctor.created_at} className="text-xs text-muted">{new Date(doctor.created_at).toLocaleDateString()}</time>,
+      cell: (doctor) => <time dateTime={doctor.created_at} className="text-xs text-muted">{formatDisplayDate(doctor.created_at)}</time>,
     },
     {
       id: "actions",
@@ -332,6 +333,7 @@ export function DoctorManager() {
         columns={columns}
         rows={doctors}
         rowKey={(doctor) => String(doctor.id)}
+        rowNumberStart={(page - 1) * pageSize + 1}
         loading={loading}
         loadingMessage="Loading doctors..."
         emptyTitle="No doctors found"

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
+import { formatDisplayDate } from "@/utils/date";
 import {
   AdminDataTable,
   type AdminTableColumn,
@@ -14,7 +15,6 @@ import {
 } from "@/services/donation-api";
 
 const pageSize = 10;
-
 function formatAmount(amountPaise: number | string, currency: string) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -97,6 +97,28 @@ export function DonationsManager() {
       ),
     },
     {
+      id: "dateOfBirth",
+      header: "Date of birth",
+      cell: (donation) => (
+        <span className="whitespace-nowrap text-xs">
+          {formatDisplayDate(donation.date_of_birth)}
+        </span>
+      ),
+    },
+    {
+      id: "address",
+      header: "Address",
+      cell: (donation) => (
+        <div className="max-w-56 text-xs">
+          <p className="text-muted">
+            {[donation.street, donation.district_name, donation.state_name, donation.pin_code]
+              .filter(Boolean)
+              .join(", ") || "—"}
+          </p>
+        </div>
+      ),
+    },
+    {
       id: "pan",
       header: "PAN",
       cell: (donation) => <span className="font-mono text-xs">{donation.pan}</span>,
@@ -146,7 +168,7 @@ export function DonationsManager() {
       header: "Received",
       cell: (donation) => (
         <time className="whitespace-nowrap text-xs text-muted" dateTime={donation.created_at}>
-          {new Date(donation.created_at).toLocaleString()}
+          {formatDisplayDate(donation.created_at)}
         </time>
       ),
     },
@@ -202,6 +224,7 @@ export function DonationsManager() {
         columns={columns}
         rows={donations}
         rowKey={(donation) => String(donation.id)}
+        rowNumberStart={(page - 1) * pageSize + 1}
         loading={loading}
         loadingMessage="Loading donations..."
         emptyTitle="No donations found"

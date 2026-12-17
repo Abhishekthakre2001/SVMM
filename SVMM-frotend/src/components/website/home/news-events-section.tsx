@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Fraunces } from "next/font/google";
 import { ArrowRight, Newspaper } from "lucide-react";
 import { newsEvents, type NewsEventItem } from "../../../constants/home-content";
+import { formatDisplayDate } from "@/utils/date";
 
 const display = Fraunces({ subsets: ["latin"], display: "swap" });
 const leaf = "rounded-tl-[2.25rem] rounded-br-[2.25rem] rounded-tr-xl rounded-bl-xl";
@@ -15,18 +16,12 @@ const devSamples: NewsEventItem[] = [
 ];
 
 function DateChip({ iso }: { iso: string }) {
-  const d = new Date(`${iso}T00:00:00Z`);
-  const day = d.toLocaleDateString("en-IN", { day: "2-digit", timeZone: "UTC" });
-  const month = d.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" });
   return (
     <time
       dateTime={iso}
-      className="grid size-16 shrink-0 place-items-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-gradient-to-br from-[#F57C1F] to-[#D9580A] text-center leading-none text-white shadow-md"
+      className="grid min-h-16 min-w-32 shrink-0 place-items-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-gradient-to-br from-[#F57C1F] to-[#D9580A] px-2 text-center text-xs font-medium leading-tight text-white shadow-md"
     >
-      <span>
-        <span className="block text-2xl font-semibold">{day}</span>
-        <span className="mt-1 block text-xs font-medium">{month}</span>
-      </span>
+      {formatDisplayDate(iso)}
     </time>
   );
 }

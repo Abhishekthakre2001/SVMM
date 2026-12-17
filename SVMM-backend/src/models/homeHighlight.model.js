@@ -15,7 +15,7 @@ export function createHomeHighlightModel() {
       const values = search ? [`%${search}%`, `%${search}%`] : [];
       const [rows] = await connection.execute(
         `SELECT ${columns} FROM home_highlights ${where}
-         ORDER BY id ASC LIMIT ? OFFSET ?`,
+         ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
         [...values, limit, offset],
       );
       const [countRows] = await connection.execute(

@@ -33,7 +33,7 @@ npm run dev
 
 The migration command applies each numbered migration once and records it in `database_migrations`. Migrations 004 and 005 create or rename the website contact submissions table to `enquiries`; if neither table exists, migration 005 creates it. Migration 003 restores the hashed refresh-session table; password recovery remains removed. The prior migration 002 dropped refresh sessions and recovery data, so existing users need to sign in again after migration. See [docs/authentication-flow.md](./docs/authentication-flow.md) for the full migration instructions and authentication flow.
 
-Run `npm run migrate` against the production database as a release step before starting the updated backend. In particular, migration 020 adds the donation order-intent columns used by `POST /api/v1/donations/orders`; without it, MySQL reports `Unknown column 'order_receipt'`.
+Run `npm run migrate` against the production database as a release step before starting the updated backend. Migration 020 adds donation order-intent columns, and migration 021 adds DOB and address fields used by online donation submissions.
 
 `npm run seed` creates an initial administrator only when `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` are all set. It never resets an existing account's password. Remove those seed variables after initial setup.
 
@@ -51,6 +51,7 @@ For production, run `npm start` under a process manager or container orchestrato
 - `GET /api/v1/contacts` (administrator; paginated search and status filter)
 - `PATCH /api/v1/contacts/:id` (administrator; update status and remark)
 - `POST /api/v1/donations/orders` (public; create a Razorpay order and pending donation record)
+- `GET /api/v1/donations/locations/states` and `GET /api/v1/donations/locations/districts?stateId=<id>` (public; India address selectors)
 - `POST /api/v1/donations/verify` (public; verify and record a captured Razorpay payment)
 - `POST /api/v1/donations/webhook` (public; verify Razorpay webhook signature and process captured payments)
 - `GET /api/v1/donations` (administrator; paginated donor and payment records)
@@ -79,7 +80,7 @@ Changing a password revokes all refresh sessions and clears the current browser'
 - `users`: unique email, role and status, password hash, timestamps.
 - `refresh_tokens`: hashed rotating refresh credentials, family replay tracking, expiry and revocation timestamps.
 - `enquiries`: website contact submissions, inquiry status, and administrator remarks.
-- `donations`: donor details, PAN, donation purpose and amount, and Razorpay order/payment status. PAN values are masked in admin listing responses.
+- `donations`: donor details, PAN, DOB and India address, donation purpose and amount, and Razorpay order/payment status.
 - `razorpay_webhook_events`: uniquely identified webhook events, committed atomically with payment status changes.
 - `database_migrations`: applied migration filenames and timestamps.
 
@@ -98,7 +99,7 @@ Jest/Supertest unit tests exercise request validation, controller responses, coo
 ## Environment variables
 
 See [.env.example](./.env.example). Required values include `DB_HOST`, `DB_NAME`, `DB_USER`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`. Optional administrator seed values must be supplied together.
-For online donations, configure `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` on the backend together. Configure `RAZORPAY_WEBHOOK_SECRET` separately; it is required in production. Keep all secrets out of frontend variables and source control. The donation form only supports INR and PAN values are masked in the admin listing.
+For online donations, configure `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` on the backend together. Configure `RAZORPAY_WEBHOOK_SECRET` separately; it is required in production. Set `DONATION_ORGANIZER_EMAIL` to the organizer's mailbox to receive full donor and payment details; it defaults to `MAIL_FROM` when unset. Keep all secrets out of frontend variables and source control. The donation form only supports INR and PAN values are masked in the admin listing.
 Set `CORS_ORIGINS` to a comma-separated list of exact frontend origins, including the scheme and port (for example, `http://72.61.250.112:3000,http://localhost:3000`). After changing it, restart the backend so the new allowlist takes effect.
 
 ## Razorpay donation payments and webhook setup

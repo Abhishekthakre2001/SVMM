@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, FileText, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
+import { formatDisplayDate } from "@/utils/date";
 import { AdminModal } from "@/components/admin/common/modal";
 import {
   AdminDataTable,
@@ -189,7 +190,7 @@ export function BulletinsManager() {
       header: "Created",
       cell: (bulletin) => (
         <time dateTime={bulletin.created_at} className="text-xs text-muted">
-          {new Date(bulletin.created_at).toLocaleDateString()}
+          {formatDisplayDate(bulletin.created_at)}
         </time>
       ),
     },
@@ -236,6 +237,7 @@ export function BulletinsManager() {
         columns={columns}
         rows={bulletins}
         rowKey={(bulletin) => String(bulletin.id)}
+        rowNumberStart={(page - 1) * pageSize + 1}
         loading={loading}
         loadingMessage="Loading bulletins..."
         emptyTitle="No bulletins found"

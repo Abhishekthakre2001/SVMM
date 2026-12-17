@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
+import { formatDisplayDate } from "@/utils/date";
 import { AdminModal } from "@/components/admin/common/modal";
 import {
   AdminDataTable,
@@ -207,7 +208,7 @@ export function GalleryVideosManager() {
       header: "Created",
       cell: (video) => (
         <time dateTime={video.created_at} className="text-xs text-muted">
-          {new Date(video.created_at).toLocaleDateString()}
+          {formatDisplayDate(video.created_at)}
         </time>
       ),
     },
@@ -286,6 +287,7 @@ export function GalleryVideosManager() {
         columns={columns}
         rows={videos}
         rowKey={(video) => String(video.id)}
+        rowNumberStart={(page - 1) * pageSize + 1}
         loading={loading}
         loadingMessage="Loading gallery videos..."
         emptyTitle="No gallery videos found"

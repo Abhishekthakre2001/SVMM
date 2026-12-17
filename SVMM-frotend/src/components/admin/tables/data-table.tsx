@@ -15,6 +15,7 @@ export function AdminDataTable<Row>({
   emptyDescription,
   loading = false,
   loadingMessage = "Loading...",
+  rowNumberStart = 1,
 }: {
   columns: AdminTableColumn<Row>[];
   rows: Row[];
@@ -23,6 +24,7 @@ export function AdminDataTable<Row>({
   emptyDescription: string;
   loading?: boolean;
   loadingMessage?: string;
+  rowNumberStart?: number;
 }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-surface">
@@ -35,6 +37,9 @@ export function AdminDataTable<Row>({
           <table className="w-full min-w-[640px] text-left">
             <thead className="bg-background text-[10px] uppercase tracking-[0.1em] text-muted">
               <tr>
+                <th scope="col" className="w-16 px-5 py-3 font-semibold">
+                  S.No.
+                </th>
                 {columns.map((column) => (
                   <th
                     key={column.id}
@@ -47,8 +52,11 @@ export function AdminDataTable<Row>({
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {rows.map((row) => (
+              {rows.map((row, index) => (
                 <tr key={rowKey(row)} className="hover:bg-background/70">
+                  <td className="px-5 py-4 text-sm text-muted">
+                    {rowNumberStart + index}
+                  </td>
                   {columns.map((column) => (
                     <td
                       key={column.id}

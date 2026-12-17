@@ -20,6 +20,14 @@ export interface Donation {
   email: string;
   mobile: string;
   pan: string;
+  date_of_birth: string | null;
+  country_id: number | string;
+  state_id: number | string | null;
+  state_name: string | null;
+  district_id: number | string | null;
+  district_name: string | null;
+  street: string | null;
+  pin_code: string | null;
   purpose: string;
   amount_paise: number | string;
   currency: string;
@@ -27,6 +35,11 @@ export interface Donation {
   razorpay_payment_id: string | null;
   payment_status: "pending" | "paid";
   created_at: string;
+}
+
+export interface DonationLocation {
+  id: number | string;
+  name: string;
 }
 
 export class DonationApiError extends Error {
@@ -83,6 +96,11 @@ export async function createDonationOrder(values: {
   email: string;
   mobile: string;
   pan: string;
+  dateOfBirth: string;
+  stateId: string;
+  districtId: string;
+  street: string;
+  pinCode: string;
   purpose: string;
   amount: number;
 }, idempotencyKey?: string) {
@@ -99,6 +117,25 @@ export async function createDonationOrder(values: {
   });
   if (!response.data) {
     throw new DonationApiError("The server returned no donation order.", 502);
+  }
+  return response.data;
+}
+
+export async function listDonationStates() {
+  const response = await request<DonationLocation[]>("/donations/locations/states");
+  if (!response.data) {
+    throw new DonationApiError("The server returned no donation states.", 502);
+  }
+  return response.data;
+}
+
+export async function listDonationDistricts(stateId: string) {
+  const params = new URLSearchParams({ stateId });
+  const response = await request<DonationLocation[]>(
+    `/donations/locations/districts?${params.toString()}`,
+  );
+  if (!response.data) {
+    throw new DonationApiError("The server returned no donation districts.", 502);
   }
   return response.data;
 }

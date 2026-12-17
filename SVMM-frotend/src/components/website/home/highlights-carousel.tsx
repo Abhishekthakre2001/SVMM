@@ -147,7 +147,7 @@ export function HighlightsCarousel() {
                                         priority={i === 0}
                                         unoptimized={typeof s.image === "string"}
                                         sizes="(min-width:1400px) 1400px, 100vw"
-                                        className={`object-cover ${active && !reduced ? "animate-[hl-zoom_9s_ease-out_forwards]" : ""
+                                        className={`object-contain ${active && !reduced ? "animate-[hl-zoom_9s_ease-out_forwards]" : ""
                                             }`}
                                     />
                                     {/* Readability overlays */}

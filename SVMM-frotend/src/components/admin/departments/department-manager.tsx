@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/auth/admin-auth-provider";
+import { formatDisplayDate } from "@/utils/date";
 import { AdminModal } from "@/components/admin/common/modal";
 import {
   AdminDataTable,
@@ -160,7 +161,7 @@ export function DepartmentManager() {
     {
       id: "created",
       header: "Created",
-      cell: (item) => <time dateTime={item.created_at} className="text-xs text-muted">{new Date(item.created_at).toLocaleDateString()}</time>,
+      cell: (item) => <time dateTime={item.created_at} className="text-xs text-muted">{formatDisplayDate(item.created_at)}</time>,
     },
     {
       id: "actions",
@@ -208,6 +209,7 @@ export function DepartmentManager() {
         columns={columns}
         rows={departments}
         rowKey={(item) => String(item.id)}
+        rowNumberStart={(page - 1) * pageSize + 1}
         loading={loading}
         loadingMessage="Loading departments..."
         emptyTitle="No departments found"

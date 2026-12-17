@@ -28,6 +28,11 @@ describe('donation routes', () => {
         email: 'jamie@example.com',
         mobile: '9876543210',
         pan: 'ABCDE1234F',
+        dateOfBirth: '1990-04-12',
+        stateId: '1',
+        districtId: '2',
+        street: '12 Park Street',
+        pinCode: '440001',
         purpose: 'Patient care',
         amount: 125,
       });
@@ -36,6 +41,23 @@ describe('donation routes', () => {
       amount: 125,
       pan: 'ABCDE1234F',
     }));
+  });
+
+  it('serves India state and state-scoped district choices publicly', async () => {
+    const donations = {
+      listStates: jest.fn().mockResolvedValue([{ id: 1, name: 'Maharashtra' }]),
+      listDistricts: jest.fn().mockResolvedValue([{ id: 2, name: 'Nagpur' }]),
+    };
+    const app = createApp({ donations });
+
+    await expect(request(app).get('/api/v1/donations/locations/states'))
+      .resolves.toMatchObject({ status: 200 });
+    const districts = await request(app)
+      .get('/api/v1/donations/locations/districts?stateId=1');
+
+    expect(districts.status).toBe(200);
+    expect(donations.listStates).toHaveBeenCalled();
+    expect(donations.listDistricts).toHaveBeenCalledWith('1');
   });
 
   it('requires authentication before listing donor records', async () => {

@@ -36,7 +36,7 @@ export function createDoctorModel() {
       const [rows] = await connection.execute(
         `SELECT ${doctorColumns} FROM doctors
          INNER JOIN departments ON departments.id = doctors.department_id
-         ${where} ORDER BY doctors.id ASC LIMIT ? OFFSET ?`,
+         ${where} ORDER BY doctors.doctorname ASC, doctors.id ASC LIMIT ? OFFSET ?`,
         [...values, limit, offset],
       );
       const [countRows] = await connection.execute(
