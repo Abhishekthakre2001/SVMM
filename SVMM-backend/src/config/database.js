@@ -16,6 +16,7 @@ export const pool = mysql.createPool({
   supportBigNumbers: true,
   bigNumberStrings: true,
   enableKeepAlive: true,
+  multipleStatements: true
 });
 
 // export const pool = mysql.createPool({
