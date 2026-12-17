@@ -49,14 +49,18 @@ The public menu is modeled as recursive data so its renderer and admin editor ca
 
 ## Production integration
 
-The admin sign-in uses the Express API at `NEXT_PUBLIC_API_BASE_URL`. Set the
-backend `CORS_ORIGINS` value to the exact frontend origin (for local
-development, `http://localhost:3000`). After login, the access token is kept
-in application memory; the rotating refresh token is held by the backend's
-HttpOnly cookie and is never exposed to JavaScript or browser storage. A page
-reload restores the session through `/auth/refresh-token`. Sign out revokes the
-refresh token through `/auth/logout` before clearing the in-memory access
-token. Only accounts with the `admin` role can access the admin workspace.
+Admin authentication requests use the same-origin `/api/v1/auth/*` path; the
+Next.js rewrite proxies them to `NEXT_PUBLIC_API_BASE_URL`. This keeps the
+backend's HttpOnly refresh cookie first-party in the browser even when the
+frontend and API use different domains. Deploy the frontend with the Next.js
+server (not as a static export), and set `NEXT_PUBLIC_API_BASE_URL` before its
+production build. Set backend `CORS_ORIGINS` to the exact browser frontend
+origin. After login, the access token is kept in application memory; the
+rotating refresh token is never exposed to JavaScript or browser storage. A
+page reload restores the session through `/auth/refresh-token`. Sign out
+revokes the refresh token through `/auth/logout` before clearing the in-memory
+access token. Only accounts with the `admin` role can access the admin
+workspace.
 
 The backend must be running and its MySQL migrations applied for sign-in,
 session restoration, and logout to work. Content records, file uploads, and
