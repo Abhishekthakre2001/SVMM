@@ -103,7 +103,7 @@ const keyFeatures = [
   },
 ];
 
-export function KeyFeatures() {
+function KeyFeatures() {
   return (
 
      <InnerPage

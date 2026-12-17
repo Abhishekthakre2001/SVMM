@@ -16,9 +16,9 @@ type TermsSection = {
   content: string[];
 };
 
-type TermsAndConditionsProps = {
-  sections?: TermsSection[];
-};
+// type TermsAndConditionsProps = {
+//   sections?: TermsSection[];
+// };
 
 const defaultSections: TermsSection[] = [
   {
@@ -206,9 +206,8 @@ const defaultSections: TermsSection[] = [
   },
 ];
 
-export default function TermsAndConditions({
-  sections = defaultSections,
-}: TermsAndConditionsProps) {
+export default function TermsAndConditions() {
+  const sections = defaultSections;
   const [currentPage, setCurrentPage] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
